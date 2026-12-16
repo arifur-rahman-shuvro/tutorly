@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireTeacher } from "@/lib/auth";
+import { Field, Flash, PageHeader, Section, StatusBadge } from "@/components/ui";
+import { AssignPicker, ConfirmButton, SubmitButton } from "@/components/client";
+import { QuestionEditor, type EditorQuestion } from "@/components/question-editor";
+import { pickerData, selectedTargets } from "@/lib/data";
+import { toLocalInput } from "@/lib/time";
+import type { PageProps } from "@/lib/utils";
+import { deleteExam, duplicateExam, saveExam, saveQuestions, setExamStatus } from "../actions";
+
+export const metadata = { title: "Exam" };
+
+export default async function ExamEditor({ params, searchParams }: PageProps<{ id: string }>) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { supabase } = await requireTeacher();
+  const isNew = id === "new";
+  if (!isNew && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const [picker, { data: settings }, examRes] = await Promise.all([
+    pickerData(supabase),
+    supabase.from("settings").select("*").eq("id", 1).single(),
+    isNew ? Promise.resolve({ data: null }) : supabase.from("exams").select("*").eq("id", id).maybeSingle(),
+  ]);
+  const e = examRes.data;
+  if (!isNew && !e) notFound();
+
+  let questions: EditorQuestion[] = [];
+  let attemptCount = 0;
+  let selected: string[] = [];
+  if (e) {
+    selected = await selectedTargets(supabase, "exam_id", id);
+    const { data: v } = await supabase.from("exam_versions").select("id").eq("exam_id", id).eq("version_no", e.current_version).maybeSingle();
+    if (v) {
+      const [{ data: qs }, { count }] = await Promise.all([
+        supabase.from("questions").select("id, body, marks, position, options(id, body, position), question_keys(option_id)").eq("version_id", v.id).order("position"),
+        supabase.from("attempts").select("id", { count: "exact", head: true }).eq("exam_id", id),
+      ]);
+      attemptCount = count ?? 0;
+      questions = ((qs ?? []) as any[]).map((q) => {
+        const opts = [...q.options].sort((a: any, b: any) => a.position - b.position);
+        const key = Array.isArray(q.question_keys) ? q.question_keys[0]?.option_id : q.question_keys?.option_id;
+        return { body: q.body, marks: Number(q.marks), options: opts.map((o: any) => o.body), correct: Math.max(0, opts.findIndex((o: any) => o.id === key)) };
+      });
+    }
+  }
+  const locked = attemptCount > 0;
+
+  return (
+    <>
+      <div className="mb-2"><Link href="/teacher/exams" className="link text-sm">← Exams</Link></div>
+      <PageHeader title={isNew ? "Create exam" : e!.title}
+        subtitle={e ? <span className="inline-flex items-center gap-2"><StatusBadge status={e.status} /><span>version {e.current_version}</span>{locked ? <span>· {attemptCount} attempt{attemptCount === 1 ? "" : "s"} so far</span> : null}</span> : undefined}
+        actions={e && e.status !== "draft" ? <Link href={`/teacher/exams/${id}/results`} className="btn">Results</Link> : undefined} />
+      <Flash ok={sp.ok} err={sp.err} />
+
+      <form action={saveExam} className="card mb-6 space-y-4">
+        <h2 className="text-lg font-semibold">Settings</h2>
+        {!isNew && <input type="hidden" name="id" value={id} />}
+        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+          <Field label="Title"><input name="title" defaultValue={e?.title} className="input" required maxLength={160} autoFocus={isNew} /></Field>
+          <Field label="Type"><select name="kind" defaultValue={e?.kind ?? "exam"} className="input"><option value="exam">Exam</option><option value="quiz">Quiz</option></select></Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Subject"><input name="subject" defaultValue={e?.subject ?? ""} className="input" maxLength={80} /></Field>
+          <Field label="Chapter / topic"><input name="topic" defaultValue={e?.topic ?? ""} className="input" maxLength={120} /></Field>
+        </div>
+        <Field label="Instructions (shown before the exam starts)"><textarea name="instructions" defaultValue={e?.instructions ?? ""} className="input" rows={3} maxLength={3000} /></Field>
+
+        <fieldset className="rounded-lg border border-line p-3">
+          <legend className="px-1 text-[13px] font-medium">How it runs</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Mode" hint="Group: a fixed window with a leaderboard, then practice mode. Individual: self-paced, no leaderboard.">
+              <select name="mode" defaultValue={e?.mode ?? "group"} className="input"><option value="group">Group competitive</option><option value="individual">Individual self-paced</option></select>
+            </Field>
+            <Field label="Time per attempt (minutes)" hint="Required for group exams. Leave empty for no timer in self-paced exams."><input name="duration_minutes" type="number" min={1} max={600} defaultValue={e?.duration_minutes ?? (isNew ? settings?.default_duration_minutes : "")} className="input" /></Field>
+            <Field label="Opens (Bangladesh time)"><input name="window_start" type="datetime-local" defaultValue={toLocalInput(e?.window_start)} className="input" /></Field>
+            <Field label="Closes (Bangladesh time)" hint="After this, the exam turns into practice mode automatically."><input name="window_end" type="datetime-local" defaultValue={toLocalInput(e?.window_end)} className="input" /></Field>
+            <Field label="Attempts allowed" hint="Practice attempts after closing are unlimited."><input name="attempt_limit" type="number" min={1} max={20} defaultValue={e?.attempt_limit ?? 1} className="input" /></Field>
+            <Field label="Which attempt counts">
+              <select name="count_policy" defaultValue={e?.count_policy ?? "first"} className="input"><option value="first">First attempt</option><option value="best">Best attempt</option></select>
+            </Field>
+            <Field label="Negative marking" hint="Fraction of a question's marks lost for a wrong answer. 0 = off, 0.25 = a quarter."><input name="negative_marks" type="number" step="0.05" min={0} max={1} defaultValue={e?.negative_marks ?? settings?.default_negative_marks ?? 0} className="input" /></Field>
+            <Field label="What students see after finishing">
+              <select name="result_visibility" defaultValue={e?.result_visibility ?? settings?.default_result_visibility ?? "full"} className="input">
+                <option value="full">Score and answer review</option><option value="score">Score only</option><option value="hidden">Nothing</option>
+              </select>
+            </Field>
+          </div>
+          <div className="mt-3 space-y-1">
+            <label className="flex min-h-[36px] items-center gap-2 text-sm"><input type="checkbox" name="results_after_close" defaultChecked={e?.results_after_close ?? true} className="h-4 w-4 accent-[rgb(var(--brand))]" /> Reveal competitive results only after the window closes (fair for late starters)</label>
+            <label className="flex min-h-[36px] items-center gap-2 text-sm"><input type="checkbox" name="leaderboard_visible" defaultChecked={e?.leaderboard_visible ?? true} className="h-4 w-4 accent-[rgb(var(--brand))]" /> Show the leaderboard to students (group exams, after close)</label>
+            <label className="flex min-h-[36px] items-center gap-2 text-sm"><input type="checkbox" name="shuffle" defaultChecked={e?.shuffle} className="h-4 w-4 accent-[rgb(var(--brand))]" /> Shuffle question order for each student</label>
+          </div>
+        </fieldset>
+
+        <AssignPicker groups={picker.groups} students={picker.students} selected={selected} dynamicAll={false} />
+        <SubmitButton>{isNew ? "Create exam" : "Save settings"}</SubmitButton>
+      </form>
+
+      {e && (
+        <>
+          <Section title="Questions">
+            {locked && <div className="mb-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">Students have already attempted this exam. Saving changes creates a new version for future attempts; past answers, marks and results stay exactly as they were.</div>}
+            <form action={saveQuestions} className="space-y-4">
+              <input type="hidden" name="id" value={id} />
+              <QuestionEditor initial={questions} />
+              <SubmitButton>Save questions</SubmitButton>
+            </form>
+          </Section>
+
+          <div className="card mt-6 flex flex-wrap items-center gap-3">
+            {e.status !== "published" ? (
+              <form action={setExamStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="to" value="published" /><SubmitButton>Publish exam</SubmitButton></form>
+            ) : (
+              <form action={setExamStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="to" value="draft" /><button className="btn">Unpublish (back to draft)</button></form>
+            )}
+            {e.status !== "archived" ? (
+              <form action={setExamStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="to" value="archived" /><button className="btn">Archive</button></form>
+            ) : (
+              <form action={setExamStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="to" value="draft" /><button className="btn">Restore</button></form>
+            )}
+            <form action={duplicateExam}><input type="hidden" name="id" value={id} /><button className="btn">Duplicate</button></form>
+            {!locked && <form action={deleteExam} className="ml-auto"><input type="hidden" name="id" value={id} /><ConfirmButton message="Delete this exam permanently?">Delete</ConfirmButton></form>}
+          </div>
+        </>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 246 244 238;
+  --surface: 255 255 253;
+  --sunken: 239 236 228;
+  --line: 224 219 208;
+  --ink: 29 31 30;
+  --muted: 108 111 105;
+  --brand: 20 94 88;
+  --brand-ink: 255 255 255;
+  --good: 30 117 70;
+  --warn: 172 108 8;
+  --bad: 176 46 46;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 17 20 20;
+  --surface: 26 30 30;
+  --sunken: 21 25 25;
+  --line: 50 56 55;
+  --ink: 236 234 227;
+  --muted: 150 156 150;
+  --brand: 98 192 178;
+  --brand-ink: 8 26 24;
+  --good: 112 200 142;
+  --warn: 232 172 72;
+  --bad: 242 124 124;
+  color-scheme: dark;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-bg font-sans text-ink antialiased; }
+h1, h2, h3 { @apply font-serif tracking-tight; }
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; border-radius: 6px; }
+::selection { background: rgb(var(--brand) / 0.25); }
+
+@layer components {
+  .card { @apply rounded-xl border border-line bg-surface p-4 sm:p-5; }
+  .card-flat { @apply rounded-xl border border-line bg-surface; }
+  .btn { @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply border-brand bg-brand text-brand-ink hover:bg-brand/90; }
+  .btn-danger { @apply border-bad/40 text-bad hover:bg-bad/10; }
+  .btn-ghost { @apply border-transparent bg-transparent hover:bg-sunken; }
+  .btn-sm { @apply min-h-[34px] px-2.5 py-1 text-[13px]; }
+  .input { @apply min-h-[42px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted/70 focus:border-brand; }
+  textarea.input { @apply min-h-[96px] leading-relaxed; }
+  .label { @apply mb-1 block text-[13px] font-medium text-ink; }
+  .hint { @apply mt-1 text-xs text-muted; }
+  .badge { @apply inline-flex items-center rounded-full border border-line bg-sunken px-2 py-0.5 text-xs font-medium text-muted; }
+  .badge-good { @apply border-good/30 bg-good/10 text-good; }
+  .badge-warn { @apply border-warn/30 bg-warn/10 text-warn; }
+  .badge-bad { @apply border-bad/30 bg-bad/10 text-bad; }
+  .badge-brand { @apply border-brand/30 bg-brand/10 text-brand; }
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply whitespace-nowrap border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted; }
+  .table td { @apply border-b border-line/70 px-3 py-2.5 align-middle; }
+  .table tr:last-child td { @apply border-b-0; }
+  .link { @apply text-brand underline-offset-2 hover:underline; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fade 160ms ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; color: black; }
+  .card { border-color: #ccc; }
+}
