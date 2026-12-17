@@ -1,3 +1,4 @@
+import { PasswordField } from "@/components/password-field";
 import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { Flash } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </div>
             <div>
               <label className="label" htmlFor="password">Password</label>
-              <input id="password" name="password" type="password" className="input" autoComplete="current-password" required />
+              <PasswordField />
             </div>
             <SubmitButton className="w-full" pendingText="Signing in…">Log in</SubmitButton>
           </form>

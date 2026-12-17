@@ -17,6 +17,7 @@ export async function Shell({
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a href="#main" className="no-print sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow">Skip to content</a>
       <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
         <div className="flex h-14 items-center gap-3 px-3 sm:px-5">
           <Link href={base} className="flex items-center gap-2" aria-label="Tutorly home">
@@ -47,7 +48,7 @@ export async function Shell({
       </header>
       <div className="flex flex-1">
         <Nav role={role} />
-        <main className="min-w-0 flex-1 px-3 pb-28 pt-5 sm:px-6 md:pb-10">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none px-3 pb-28 pt-5 sm:px-6 md:pb-10">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>

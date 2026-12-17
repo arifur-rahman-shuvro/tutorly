@@ -52,7 +52,11 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
       <div className="mb-2"><Link href="/teacher/exams" className="link text-sm">← Exams</Link></div>
       <PageHeader title={isNew ? "Create exam" : e!.title}
         subtitle={e ? <span className="inline-flex items-center gap-2"><StatusBadge status={e.status} /><span>version {e.current_version}</span>{locked ? <span>· {attemptCount} attempt{attemptCount === 1 ? "" : "s"} so far</span> : null}</span> : undefined}
-        actions={e && e.status !== "draft" ? <Link href={`/teacher/exams/${id}/results`} className="btn">Results</Link> : undefined} />
+        actions={e ? <>
+          <Link href={`/teacher/exams/${id}/print`} className="btn">Print paper</Link>
+          <a href={`/teacher/exams/${id}/json`} className="btn" download>JSON</a>
+          {e.status !== "draft" && <Link href={`/teacher/exams/${id}/results`} className="btn">Results</Link>}
+        </> : undefined} />
       <Flash ok={sp.ok} err={sp.err} />
 
       <form action={saveExam} className="card mb-6 space-y-4">
