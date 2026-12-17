@@ -34,6 +34,7 @@ export default async function HomeworkDetail({ params, searchParams }: PageProps
   for (const s of all) if (!latest.has(s.student_id)) latest.set(s.student_id, s);
   const urls = await signedUrls(supabase, all.flatMap((s) => s.image_paths ?? []));
   const missing = rosterRows.filter((r) => !r.submission_id);
+  const lateCount = [...latest.values()].filter((s) => s.is_late).length;
   const toReview = [...latest.values()].filter((s) => s.status === "submitted");
   const reviewed = [...latest.values()].filter((s) => s.status === "reviewed");
 
@@ -41,7 +42,7 @@ export default async function HomeworkDetail({ params, searchParams }: PageProps
     <article key={s.id} className="card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href={`/teacher/students/${s.student_id}`} className="font-semibold hover:underline">{s.profiles?.full_name}</Link>
-        <span className="flex items-center gap-2 text-xs text-muted">attempt {s.attempt_no} · {timeAgo(s.created_at)} <StatusBadge status={s.status} /></span>
+        <span className="flex items-center gap-2 text-xs text-muted">attempt {s.attempt_no} · {timeAgo(s.created_at)} {s.is_late ? <span className="badge badge-warn">Late</span> : null}<StatusBadge status={s.status} />{s.marks != null ? <b className="text-fg">{Number(s.marks)}{hw.max_marks ? `/${Number(hw.max_marks)}` : ""}</b> : null}</span>
       </div>
       {s.body ? <p className="whitespace-pre-wrap rounded-lg bg-sunken p-3 text-sm leading-relaxed">{s.body}</p> : null}
       {(s.image_paths ?? []).length > 0 && (
@@ -50,6 +51,15 @@ export default async function HomeworkDetail({ params, searchParams }: PageProps
       {s.drive_url ? <a href={s.drive_url} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1 text-sm"><ExternalLink size={14} /> Attached link</a> : null}
       <form action={reviewSubmission} className="space-y-2 border-t border-line pt-3">
         <input type="hidden" name="submission" value={s.id} /><input type="hidden" name="homework" value={id} />
+        {((hw.rubric ?? []) as any[]).length > 0 ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {((hw.rubric ?? []) as any[]).map((r, i) => (
+              <Field key={i} label={`${r.criterion} (max ${r.max})`}><input name={`rs_${i}`} type="number" min={0} max={r.max} step="0.5" defaultValue={s.rubric_scores?.[i] ?? ""} className="input" /></Field>
+            ))}
+          </div>
+        ) : (
+          <Field label={hw.max_marks ? `Marks (out of ${Number(hw.max_marks)})` : "Marks (optional)"}><input name="marks" type="number" min={0} max={hw.max_marks ?? 1000} step="0.5" defaultValue={s.marks ?? ""} className="input w-32" /></Field>
+        )}
         <Field label="Feedback"><textarea name="feedback" defaultValue={s.feedback ?? ""} className="input" rows={2} maxLength={3000} /></Field>
         <SubmitButton>{s.status === "reviewed" ? "Update feedback" : "Mark reviewed"}</SubmitButton>
       </form>

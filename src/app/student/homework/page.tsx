@@ -8,7 +8,7 @@ export const metadata = { title: "Homework" };
 export default async function StudentHomework() {
   const { supabase } = await requireStudent();
   const [{ data: hw }, { data: subs }] = await Promise.all([
-    supabase.from("homework").select("id, title, subject, deadline, created_at").order("created_at", { ascending: false }).limit(200),
+    supabase.from("homework").select("id, title, subject, deadline, allow_late, created_at").order("created_at", { ascending: false }).limit(200),
     supabase.from("homework_submissions").select("homework_id, status, attempt_no").order("attempt_no", { ascending: false }),
   ]);
   const latest = new Map<string, string>();
@@ -21,7 +21,7 @@ export default async function StudentHomework() {
         <ul className="card-flat divide-y divide-line">
           {rows.map((h) => {
             const st = latest.get(h.id);
-            const late = h.deadline && new Date(h.deadline).getTime() < Date.now();
+            const late = h.deadline && new Date(h.deadline).getTime() < Date.now() && !h.allow_late;
             return (
               <li key={h.id}><Link href={`/student/homework/${h.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken">
                 <div className="min-w-0 flex-1">

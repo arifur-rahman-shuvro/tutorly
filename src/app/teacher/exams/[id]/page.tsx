@@ -1,3 +1,4 @@
+import { saveExamToBank } from "@/app/teacher/bank/actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
@@ -53,6 +54,12 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
       <PageHeader title={isNew ? "Create exam" : e!.title}
         subtitle={e ? <span className="inline-flex items-center gap-2"><StatusBadge status={e.status} /><span>version {e.current_version}</span>{locked ? <span>· {attemptCount} attempt{attemptCount === 1 ? "" : "s"} so far</span> : null}</span> : undefined}
         actions={e ? <>
+          <Link href={`/teacher/exams/${id}/bank`} className="btn">Add from bank</Link>
+          <form action={saveExamToBank} className="flex gap-1">
+            <input type="hidden" name="id" value={id} />
+            <select name="difficulty" defaultValue="medium" className="input h-10 w-24 py-0 text-sm" aria-label="Difficulty for saved questions"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+            <button className="btn">Save to bank</button>
+          </form>
           <Link href={`/teacher/exams/${id}/print`} className="btn">Print paper</Link>
           <a href={`/teacher/exams/${id}/json`} className="btn" download>JSON</a>
           {e.status !== "draft" && <Link href={`/teacher/exams/${id}/results`} className="btn">Results</Link>}

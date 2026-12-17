@@ -1,0 +1,87 @@
+import { requireTeacher } from "@/lib/auth";
+import { Empty, Field, Flash, PageHeader, Section } from "@/components/ui";
+import { ConfirmButton, CopyButton, SubmitButton } from "@/components/client";
+import { AI_QUESTION_PROMPT } from "@/lib/ai-prompt";
+import { optionLabel } from "@/lib/labels";
+import type { Search } from "@/lib/utils";
+import { deleteBankQuestion, importToBank, updateBankMeta } from "./actions";
+
+export const metadata = { title: "Question bank" };
+const PAGE = 40;
+
+export default async function BankPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const sp = await searchParams;
+  const { supabase } = await requireTeacher();
+  const page = Math.max(0, Math.floor(Number(sp.page) || 0));
+  const diff = ["easy", "medium", "hard"].includes(sp.difficulty ?? "") ? sp.difficulty! : "";
+  const subject = (sp.subject ?? "").slice(0, 80);
+  const q = (sp.q ?? "").replace(/[%,()]/g, " ").trim().slice(0, 80);
+
+  let query = supabase.from("bank_questions").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
+  if (diff) query = query.eq("difficulty", diff);
+  if (subject) query = query.eq("subject", subject);
+  if (q) query = query.ilike("body", `%${q}%`);
+  const [{ data: rows, count }, { data: subj }] = await Promise.all([query, supabase.from("bank_questions").select("subject").not("subject", "is", null).limit(2000)]);
+  const subjects = [...new Set((subj ?? []).map((s) => s.subject as string))].sort();
+  const total = count ?? 0;
+  const qs = (p: number) => `?${new URLSearchParams({ ...(diff && { difficulty: diff }), ...(subject && { subject }), ...(q && { q }), page: String(p) })}`;
+
+  return (
+    <>
+      <PageHeader title="Question bank" subtitle={`${total} question${total === 1 ? "" : "s"}. Build exams from it by hand or with a blueprint. Students can never see this.`} />
+      <Flash ok={sp.ok} err={sp.err} />
+
+      <details className="card mb-6">
+        <summary className="cursor-pointer font-semibold">Add questions (paste AI JSON)</summary>
+        <form action={importToBank} className="mt-3 space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">Use the same AI prompt as the exam editor: <CopyButton text={AI_QUESTION_PROMPT} label="Copy the AI prompt" /></div>
+          <Field label="Questions JSON"><textarea name="json" rows={6} className="input font-mono text-xs" required placeholder='[{"question":"…","options":["…","…"],"answer":"A"}]' /></Field>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Field label="Subject"><input name="subject" className="input" maxLength={80} /></Field>
+            <Field label="Chapter"><input name="chapter" className="input" maxLength={120} /></Field>
+            <Field label="Difficulty"><select name="difficulty" className="input" defaultValue="medium"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></Field>
+            <Field label="Tags (comma separated)"><input name="tags" className="input" /></Field>
+          </div>
+          <SubmitButton>Add to bank</SubmitButton>
+        </form>
+      </details>
+
+      <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+        <Field label="Search"><input name="q" defaultValue={q} className="input" /></Field>
+        <Field label="Subject"><select name="subject" defaultValue={subject} className="input"><option value="">All</option>{subjects.map((s) => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Difficulty"><select name="difficulty" defaultValue={diff} className="input"><option value="">All</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></Field>
+        <button className="btn">Filter</button>
+      </form>
+
+      <Section title="Questions">
+        {(rows ?? []).length === 0 ? <Empty title="The bank is empty" hint="Paste AI JSON above, or use “Save to bank” inside any exam." /> : (
+          <div className="space-y-3">
+            {(rows ?? []).map((b: any) => (
+              <article key={b.id} className="card space-y-2">
+                <p className="whitespace-pre-wrap font-medium">{b.body}</p>
+                {b.statements?.length ? <ul className="ml-4 text-sm">{b.statements.map((s: string, i: number) => <li key={i}>{["i", "ii", "iii", "iv", "v", "vi", "vii", "viii"][i]}. {s}</li>)}</ul> : null}
+                <ul className="grid gap-x-4 text-sm sm:grid-cols-2">
+                  {b.options.map((o: string, i: number) => <li key={i} className={i === b.correct ? "font-semibold text-emerald-700 dark:text-emerald-400" : ""}>{optionLabel(b.label_style, i)}. {o}</li>)}
+                </ul>
+                {b.explanation ? <p className="text-xs text-muted">Explanation: {b.explanation}</p> : null}
+                <form action={updateBankMeta} className="flex flex-wrap items-end gap-2 border-t border-line pt-2">
+                  <input type="hidden" name="id" value={b.id} />
+                  <select name="difficulty" defaultValue={b.difficulty} className="input h-9 w-28 py-0 text-sm" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+                  <input name="subject" defaultValue={b.subject ?? ""} placeholder="Subject" className="input h-9 w-32 text-sm" maxLength={80} aria-label="Subject" />
+                  <input name="chapter" defaultValue={b.chapter ?? ""} placeholder="Chapter" className="input h-9 w-36 text-sm" maxLength={120} aria-label="Chapter" />
+                  <input name="tags" defaultValue={(b.tags ?? []).join(", ")} placeholder="Tags" className="input h-9 w-32 text-sm" aria-label="Tags" />
+                  <button className="btn btn-sm">Save</button>
+                </form>
+                <form action={deleteBankQuestion}><input type="hidden" name="id" value={b.id} /><ConfirmButton message="Remove this question from the bank?" className="btn-ghost">Remove</ConfirmButton></form>
+              </article>
+            ))}
+          </div>
+        )}
+        <div className="mt-4 flex justify-between text-sm">
+          {page > 0 ? <a className="btn btn-sm" href={qs(page - 1)}>← Newer</a> : <span />}
+          {(page + 1) * PAGE < total ? <a className="btn btn-sm" href={qs(page + 1)}>Older →</a> : null}
+        </div>
+      </Section>
+    </>
+  );
+}
