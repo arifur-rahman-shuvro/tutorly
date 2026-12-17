@@ -5,5 +5,13 @@
   "compatibility_date": "2025-04-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Public values only (safe in git). SUPABASE_SERVICE_ROLE_KEY is a SECRET: set it in the dashboard, never here.
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://vsezjajzojgafxvxbsjg.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_n3tfvQKtA_ongCxwLpO6yw_o5yvHqOL",
+    "STUDENT_EMAIL_DOMAIN": "students.tutorly.invalid"
+  },
+  // Do not wipe variables/secrets added in the dashboard when deploying.
+  "keep_vars": true
 }
