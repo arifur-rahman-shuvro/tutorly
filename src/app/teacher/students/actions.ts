@@ -64,7 +64,8 @@ export async function createStudentsBulk(formData: FormData) {
   const ctx = await requireTeacher();
   const lines = String(formData.get("names") ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
   if (lines.length === 0) flash("/teacher/students/bulk", "err", "Paste at least one name.");
-  if (lines.length > 30) flash("/teacher/students/bulk", "err", "Add up to 30 students at a time.");
+  // Each student costs ~4 backend calls; hosts like Cloudflare Workers (free) cap one request at 50.
+  if (lines.length > 10) flash("/teacher/students/bulk", "err", "Add up to 10 students at a time. Submit again for the next batch.");
   const groupIds = groupIdsFrom(formData);
 
   const done: Credential[] = [];

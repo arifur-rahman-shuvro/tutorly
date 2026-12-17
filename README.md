@@ -15,6 +15,16 @@ Deliberately excluded: attendance, fees, live classes, AI tutor, public sign-up,
 5. `npm install`, then create the teacher: `npm run create-teacher -- you@example.com "Your Name" "a-strong-password"`.
 6. `npm run dev`, then log in with your email. Add students; they log in with their Student ID.
 
+## Deploy on Cloudflare Workers (free plan)
+The app also runs on Cloudflare Workers through the OpenNext adapter (config: `wrangler.jsonc`, `open-next.config.ts`).
+1. Cloudflare dashboard -> Workers & Pages -> Create -> Import a repository (GitHub) -> `tutorly`.
+2. Build command: `npx opennextjs-cloudflare build`. Deploy command: `npx opennextjs-cloudflare deploy`.
+3. Add the four variables under Settings -> Variables and Secrets. Set `SUPABASE_SERVICE_ROLE_KEY` as a **Secret**. The two `NEXT_PUBLIC_` values must also exist as **build** variables, because Next.js bakes them in at build time.
+4. Local check in the Workers runtime: copy `.dev.vars.example` to `.dev.vars`, then `npm run cf:preview`.
+
+Free-plan limits to watch (Cloudflare docs): 100,000 requests/day, 10 ms CPU per request, 50 subrequests per request. Tutorly was **only checked locally** against these: the build and the local Workers runtime work, but the real 10 ms CPU limit is not enforced locally. If a heavy page fails in production with a CPU-limit error, use Vercel instead (same code, same database).
+Bulk student add is capped at 10 per submit for the 50-subrequest limit.
+
 ## Deploy (Vercel)
 Import the repo, set the four env vars, deploy. The service-role key must only be set as a server env var.
 
