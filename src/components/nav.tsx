@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BookOpen, CalendarDays, Database, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
+  Bookmark, BookOpen, CalendarDays, Database, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
   MessageCircleQuestion, MoreHorizontal, Settings, Trophy, UserCheck, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,7 @@ const STUDENT: Item[] = [
   { href: "/student", label: "Home", icon: Home },
   { href: "/student/batches", label: "My Batches", icon: Users },
   { href: "/student/syllabus", label: "Syllabus", icon: ListTree },
+  { href: "/student/learning", label: "My Learning", icon: Bookmark },
   { href: "/student/library", label: "My Notes", icon: BookOpen },
   { href: "/student/exams", label: "Quiz & Exams", icon: GraduationCap },
   { href: "/student/homework", label: "Homework", icon: ClipboardCheck },

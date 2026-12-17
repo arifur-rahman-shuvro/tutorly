@@ -4,14 +4,18 @@ import { Empty, PageHeader } from "@/components/ui";
 import { parseDriveUrl } from "@/lib/drive";
 import type { Search } from "@/lib/utils";
 import { timeAgo } from "@/lib/time";
+import { Bookmark } from "lucide-react";
+import { toggleBookmark } from "../learning/actions";
 
 export const metadata = { title: "My Notes" };
 
 export default async function StudentLibrary({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { supabase } = await requireStudent();
+  const { supabase, user } = await requireStudent();
   const { data } = await supabase.from("resources").select("*").order("created_at", { ascending: false }).limit(500);
   const all = data ?? [];
+  const { data: bm } = await supabase.from("bookmarks").select("resource_id").eq("student_id", user.id);
+  const marked = new Set((bm ?? []).map((b) => b.resource_id));
   const q = (sp.q ?? "").trim().toLowerCase();
   const rows = all.filter((r) => (!sp.subject || (r.subject ?? "Other") === sp.subject) && (!q || `${r.title} ${r.subject ?? ""} ${r.topic ?? ""}`.toLowerCase().includes(q)));
   const subjects = [...new Set(all.map((r) => r.subject ?? "Other"))];
@@ -52,6 +56,10 @@ export default async function StudentLibrary({ searchParams }: { searchParams: P
                               <div className="truncate font-medium">{r.title}</div>
                               <div className="truncate text-sm text-muted">{r.description || `Added ${timeAgo(r.created_at)}`}</div>
                             </div>
+                            <form action={toggleBookmark}>
+                              <input type="hidden" name="resource" value={r.id} /><input type="hidden" name="on" value={marked.has(r.id) ? "0" : "1"} /><input type="hidden" name="back" value="/student/library" />
+                              <button className="btn btn-ghost btn-sm" aria-pressed={marked.has(r.id)} aria-label={marked.has(r.id) ? `Remove bookmark ${r.title}` : `Bookmark ${r.title}`}><Bookmark size={16} className={marked.has(r.id) ? "fill-current text-brand" : ""} /></button>
+                            </form>
                             <a href={r.drive_url} target="_blank" rel="noopener noreferrer" className="btn btn-sm"><ExternalLink size={14} /> Open</a>
                             {d.ok && d.downloadUrl ? <a href={d.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm" aria-label={`Download ${r.title}`}><Download size={14} /></a> : null}
                           </li>
