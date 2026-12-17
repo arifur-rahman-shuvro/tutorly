@@ -1099,3 +1099,8 @@ create policy "attachments student read own" on storage.objects for select to au
 create policy "attachments student insert own" on storage.objects for insert to authenticated
   with check (bucket_id = 'attachments' and public.is_active_student() and (storage.foldername(name))[1] = auth.uid()::text);
 
+-- Trigger functions never need to be callable through the API.
+revoke execute on function
+  public.trg_homework_reviewed(), public.trg_homework_submitted(), public.trg_notify_assignment(),
+  public.trg_notify_exam_published(), public.trg_problem_created(), public.trg_problem_replied()
+from authenticated, anon, public;
