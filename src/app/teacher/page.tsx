@@ -5,6 +5,7 @@ import { Empty, PageHeader, Section, Stat } from "@/components/ui";
 import { fmtDateTime, timeAgo } from "@/lib/time";
 import { fmtMarks } from "@/lib/utils";
 import { totalsByVersion } from "@/lib/data";
+import { todayDhaka } from "@/lib/time";
 
 export const metadata = { title: "Today" };
 
@@ -38,11 +39,26 @@ export default async function TeacherToday() {
   ]);
   const totals = await totalsByVersion(supabase, (recent.data ?? []).map((r) => r.version_id));
 
+  const { data: todays } = await supabase.from("lecture_sessions").select("id, status, start_time, topic, groups(name)").eq("lecture_date", todayDhaka()).order("start_time", { nullsFirst: false });
+
   const nothingToDo = !pendingProblems && !pendingHw && closing.length === 0;
 
   return (
     <>
       <PageHeader title={`Hello, ${profile.full_name.split(" ")[0]}`} subtitle="Here is what needs you today." />
+
+      <Section title="Today's classes">
+        {(todays ?? []).length === 0 ? <div className="card text-sm text-muted">No classes on the calendar today.</div> : (
+          <ul className="card-flat divide-y divide-line text-sm">
+            {((todays ?? []) as any[]).map((c) => (
+              <li key={c.id}><Link href={`/teacher/sessions/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-sunken">
+                <span className="min-w-0 truncate"><b>{c.groups?.name}</b>{c.start_time ? ` · ${c.start_time.slice(0, 5)}` : ""}{c.topic ? ` · ${c.topic}` : ""}</span>
+                <span className="badge shrink-0">{c.status === "held" ? "Take attendance" : c.status}</span>
+              </Link></li>
+            ))}
+          </ul>
+        )}
+      </Section>
 
       <Section title="Needs your attention">
         {nothingToDo ? (

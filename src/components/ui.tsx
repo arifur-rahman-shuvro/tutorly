@@ -78,6 +78,7 @@ export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
     active: "badge-good", published: "badge-good", answered: "badge-good", reviewed: "badge-good", open: "badge-good", submitted: "badge-good",
     pending: "badge-warn", draft: "badge-warn", upcoming: "badge-warn", in_progress: "badge-warn",
+    held: "badge-good", scheduled: "badge-warn", makeup: "badge-warn", cancelled: "",
     inactive: "", archived: "", closed: "", removed: "",
   };
   return <span className={cn("badge", map[status])}>{status.replace("_", " ")}</span>;

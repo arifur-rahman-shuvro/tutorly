@@ -21,11 +21,11 @@ export function MonthGrid({ month, lectures, today, selected, href }: { month: s
           const inner = (
             <>
               <span className={`text-xs ${d === today ? "rounded-full bg-[rgb(var(--brand))] px-1.5 py-0.5 font-bold text-white" : "text-muted"}`}>{Number(d.slice(8))}</span>
-              {ls.length > 0 && <span className="mt-1 block truncate rounded bg-[rgb(var(--brand))]/15 px-1 text-[11px] font-medium text-[rgb(var(--brand))]">{ls[0].topic || "Lecture"}</span>}
+              {ls.length > 0 && <span className={`mt-1 block truncate rounded px-1 text-[11px] font-medium ${ls[0].status === "cancelled" ? "bg-black/10 text-muted line-through dark:bg-white/10" : ls[0].status === "scheduled" ? "border border-dashed border-[rgb(var(--brand))] text-[rgb(var(--brand))]" : "bg-[rgb(var(--brand))]/15 text-[rgb(var(--brand))]"}`}>{ls[0].status === "cancelled" ? "Cancelled" : ls[0].topic || (ls[0].status === "scheduled" ? "Class" : "Lecture")}</span>}
             </>
           );
           const cls = `block min-h-[56px] border-b border-r border-line p-1.5 sm:min-h-[72px] ${d === selected ? "bg-sunken" : ""}`;
-          return href ? <Link key={d} href={href(d)} className={`${cls} hover:bg-sunken`} role="gridcell" aria-label={`${d}${ls.length ? ", lecture held" : ""}`}>{inner}</Link> : <div key={d} className={cls} role="gridcell">{inner}</div>;
+          return href ? <Link key={d} href={href(d)} className={`${cls} hover:bg-sunken`} role="gridcell" aria-label={`${d}${ls.length ? `, class ${ls[0].status ?? "held"}` : ""}`}>{inner}</Link> : <div key={d} className={cls} role="gridcell">{inner}</div>;
         })}
       </div>
     </div>
