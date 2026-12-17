@@ -6,6 +6,7 @@ import { ConfirmButton, SubmitButton } from "@/components/client";
 import { fmtDate, fmtDateTime } from "@/lib/time";
 import type { PageProps } from "@/lib/utils";
 import { toggleTopic } from "../../curriculum/actions";
+import { assignBatchFees, setDefaultFee } from "../../fees/actions";
 import { addSchedule, generateSessions, removeSchedule } from "../../sessions/actions";
 import { addMembers, deleteGroup, removeMember, toggleArchive, transferMember, updateGroup } from "../actions";
 
@@ -108,6 +109,24 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
                   <input type="hidden" name="group" value={id} />
                   <button className="btn btn-primary btn-sm">Create the next 4 weeks of classes</button>
                   <p className="mt-1 text-xs text-muted">Adds upcoming classes to the calendar. Existing days are skipped, so it is safe to press again.</p>
+                </form>
+              )}
+            </div>
+          </Section>
+
+          <Section title="Monthly fee">
+            <div className="card space-y-3">
+              <form action={setDefaultFee} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="group" value={id} />
+                <Field label="Default monthly fee (৳)"><input name="default_fee" type="number" min={0} step="0.01" defaultValue={g.default_fee ?? ""} className="input w-40" /></Field>
+                <button className="btn">Save</button>
+              </form>
+              {g.default_fee != null && !g.archived_at && (
+                <form action={assignBatchFees} className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                  <input type="hidden" name="group" value={id} />
+                  <Field label="Start charging from"><input name="month" type="month" required defaultValue={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }).slice(0, 7)} className="input" /></Field>
+                  <button className="btn btn-primary">Give this fee to all members</button>
+                  <p className="w-full text-xs text-muted">Students who already have a fee are not changed. Set discounts per student in Fees.</p>
                 </form>
               )}
             </div>

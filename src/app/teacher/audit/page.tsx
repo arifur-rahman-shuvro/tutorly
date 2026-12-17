@@ -13,6 +13,9 @@ const LABEL: Record<string, string> = {
   "batch.archived": "Batch archived",
   "batch.restored": "Batch restored",
   "batch.student_transferred": "Student transferred between batches",
+  "attendance.corrected": "Attendance corrected",
+  "fee.assigned": "Fee assigned", "fee.changed": "Fee changed", "fee.removed": "Fee removed",
+  "payment.recorded": "Payment recorded", "payment.voided": "Payment voided",
 };
 
 export default async function AuditPage() {

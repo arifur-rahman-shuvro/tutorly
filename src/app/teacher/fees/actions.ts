@@ -1,0 +1,107 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireTeacher } from "@/lib/auth";
+import { flash, friendly } from "@/lib/flash";
+
+const UUID = z.string().uuid();
+const money = z.coerce.number().min(0).max(10000000);
+const monthInput = z.string().regex(/^\d{4}-\d{2}$/, "Choose a month.").transform((m) => `${m}-01`);
+
+function fail(path: string, error: { message?: string; code?: string }) {
+  const m = error.message ?? "";
+  const known: Record<string, string> = {
+    bad_amount: "Enter an amount greater than zero.", bad_date: "The payment date cannot be in the future.",
+    no_fee_assigned: "Assign a fee to this student for that batch first.", reason_required: "Give a reason for voiding.",
+    no_default_fee: "Set a default monthly fee for the batch first.",
+  };
+  for (const k of Object.keys(known)) if (m.includes(k)) flash(path, "err", known[k]);
+  flash(path, "err", friendly(error));
+}
+
+export async function saveFee(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const student = UUID.parse(formData.get("student"));
+  const path = `/teacher/fees/student/${student}`;
+  const p = z.object({ group: UUID, fee: money, discount: money, start: monthInput, end: monthInput.optional().or(z.literal("")) })
+    .safeParse({ group: formData.get("group"), fee: formData.get("fee"), discount: formData.get("discount") || 0, start: formData.get("start"), end: formData.get("end") || "" });
+  if (!p.success) flash(path, "err", p.error.issues[0].message);
+  const end = p.data.end || null;
+  if (end && end < p.data.start) flash(path, "err", "The end month must be after the start month.");
+  if (p.data.discount > p.data.fee) flash(path, "err", "The discount cannot be more than the fee.");
+  const { error } = await supabase.from("student_fees").upsert(
+    { student_id: student, group_id: p.data.group, monthly_fee: p.data.fee, discount: p.data.discount, start_month: p.data.start, end_month: end },
+    { onConflict: "student_id,group_id" });
+  if (error) fail(path, error);
+  revalidatePath(path); revalidatePath("/teacher/fees");
+  flash(path, "ok", "Fee saved.");
+}
+
+export async function removeFee(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const student = UUID.parse(formData.get("student"));
+  const group = UUID.parse(formData.get("group"));
+  const path = `/teacher/fees/student/${student}`;
+  const { count } = await supabase.from("payments").select("id", { count: "exact", head: true }).match({ student_id: student, group_id: group });
+  if ((count ?? 0) > 0) flash(path, "err", "This fee has payments. Set an end month instead so the history stays.");
+  const { error } = await supabase.from("student_fees").delete().match({ student_id: student, group_id: group });
+  if (error) fail(path, error);
+  revalidatePath(path);
+  flash(path, "ok", "Fee removed.");
+}
+
+export async function recordPayment(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const student = UUID.parse(formData.get("student"));
+  const path = `/teacher/fees/student/${student}`;
+  const p = z.object({
+    group: UUID, amount: z.coerce.number().positive("Enter an amount greater than zero.").max(10000000),
+    method: z.enum(["cash", "bkash", "nagad", "bank", "other"]), reference: z.string().trim().max(80), note: z.string().trim().max(200),
+    paid_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the payment date."),
+  }).safeParse({ group: formData.get("group"), amount: formData.get("amount"), method: formData.get("method"), reference: formData.get("reference") ?? "", note: formData.get("note") ?? "", paid_on: formData.get("paid_on") });
+  if (!p.success) flash(path, "err", p.error.issues[0].message);
+  const { data, error } = await supabase.rpc("record_payment", {
+    p_student: student, p_group: p.data.group, p_amount: p.data.amount, p_method: p.data.method,
+    p_reference: p.data.reference || null, p_paid_on: p.data.paid_on, p_note: p.data.note || null,
+  });
+  if (error) fail(path, error);
+  revalidatePath(path); revalidatePath("/teacher/fees"); revalidatePath("/student/fees");
+  flash(`${path}?receipt=${data}`, "ok", "Payment recorded.");
+}
+
+export async function voidPayment(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const student = UUID.parse(formData.get("student"));
+  const id = UUID.parse(formData.get("id"));
+  const path = `/teacher/fees/student/${student}`;
+  const { error } = await supabase.rpc("void_payment", { p_payment: id, p_reason: String(formData.get("reason") ?? "") });
+  if (error) fail(path, error);
+  revalidatePath(path); revalidatePath("/teacher/fees"); revalidatePath("/student/fees");
+  flash(path, "ok", "Payment voided. It stays in the history.");
+}
+
+export async function setDefaultFee(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const group = UUID.parse(formData.get("group"));
+  const path = `/teacher/groups/${group}`;
+  const raw = String(formData.get("default_fee") ?? "").trim();
+  const fee = raw === "" ? null : money.safeParse(raw);
+  if (fee && !fee.success) flash(path, "err", "Enter a valid fee.");
+  const { error } = await supabase.from("groups").update({ default_fee: fee ? fee.data : null }).eq("id", group);
+  if (error) fail(path, error);
+  revalidatePath(path);
+  flash(path, "ok", "Default monthly fee saved.");
+}
+
+export async function assignBatchFees(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const group = UUID.parse(formData.get("group"));
+  const path = `/teacher/groups/${group}`;
+  const month = monthInput.safeParse(formData.get("month"));
+  if (!month.success) flash(path, "err", "Choose the starting month.");
+  const { data, error } = await supabase.rpc("assign_batch_fees", { p_group: group, p_month: month.data });
+  if (error) fail(path, error);
+  revalidatePath(path); revalidatePath("/teacher/fees");
+  flash(path, "ok", `Default fee assigned to ${data ?? 0} student${data === 1 ? "" : "s"}. Students who already had a fee were left alone.`);
+}

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BookOpen, CalendarDays, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
-  MessageCircleQuestion, MoreHorizontal, Settings, Trophy, UserCheck, Users, X, type LucideIcon,
+  MessageCircleQuestion, MoreHorizontal, Settings, Trophy, UserCheck, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ const TEACHER: Item[] = [
   { href: "/teacher/homework", label: "Homework", icon: ClipboardCheck },
   { href: "/teacher/calendar", label: "Class Calendar", icon: CalendarDays, match: ["/teacher/calendar", "/teacher/sessions"] },
   { href: "/teacher/attendance", label: "Attendance", icon: UserCheck },
+  { href: "/teacher/fees", label: "Fees", icon: Wallet, match: ["/teacher/fees"] },
   { href: "/teacher/notices", label: "Notices", icon: Megaphone },
   { href: "/teacher/settings", label: "Settings", icon: Settings },
 ];
@@ -35,6 +36,7 @@ const STUDENT: Item[] = [
   { href: "/student/exams", label: "Quiz & Exams", icon: GraduationCap },
   { href: "/student/homework", label: "Homework", icon: ClipboardCheck },
   { href: "/student/problems", label: "Problem Box", icon: FileQuestion },
+  { href: "/student/fees", label: "Fees", icon: Wallet },
   { href: "/student/notices", label: "Notices", icon: Megaphone },
   { href: "/student/results", label: "My Results", icon: Trophy },
   { href: "/student/calendar", label: "Class Calendar", icon: CalendarDays },

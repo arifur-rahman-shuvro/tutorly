@@ -103,7 +103,7 @@ export default async function StudentProfile({ params, searchParams }: PageProps
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Section title="Batch history">
+        <Section title="Batch history" action={<Link href={`/teacher/fees/student/${id}`} className="link text-sm">Fees and payments →</Link>}>
           {(enrollHistory ?? []).length === 0 ? <Empty title="Not enrolled in any batch yet" /> : (
             <ul className="card-flat divide-y divide-line text-sm">
               {((enrollHistory ?? []) as any[]).map((h) => (
