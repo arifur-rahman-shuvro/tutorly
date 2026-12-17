@@ -1665,3 +1665,4 @@ revoke execute on function public.record_payment(uuid, uuid, numeric, text, text
   public.assign_batch_fees(uuid, date), public.fee_dues(uuid), public.my_fee_summary(), public.fee_months(date, date, date) from anon, public;
 grant execute on function public.record_payment(uuid, uuid, numeric, text, text, date, text), public.void_payment(uuid, text),
   public.assign_batch_fees(uuid, date), public.fee_dues(uuid), public.my_fee_summary(), public.fee_months(date, date, date) to authenticated;
+alter function public.fee_months(date, date, date) set search_path = public, pg_temp;
