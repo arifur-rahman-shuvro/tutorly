@@ -3,7 +3,7 @@ import { ArrowRight, BookPlus, CalendarCheck, ClipboardPlus, FilePlus2, Megaphon
 import { requireTeacher } from "@/lib/auth";
 import { Empty, PageHeader, Section, Stat } from "@/components/ui";
 import { fmtDateTime, timeAgo } from "@/lib/time";
-import { fmtMarks } from "@/lib/utils";
+import { fmtMarks, taka } from "@/lib/utils";
 import { totalsByVersion } from "@/lib/data";
 import { todayDhaka } from "@/lib/time";
 
@@ -41,6 +41,10 @@ export default async function TeacherToday() {
 
   const { data: todays } = await supabase.from("lecture_sessions").select("id, status, start_time, topic, groups(name)").eq("lecture_date", todayDhaka()).order("start_time", { nullsFirst: false });
 
+  const { data: dueRows } = await supabase.rpc("fee_dues", { p_group: null });
+  const owing = ((dueRows ?? []) as any[]).filter((d) => Number(d.outstanding) > 0);
+  const owedTotal = owing.reduce((n, d) => n + Number(d.outstanding), 0);
+
   const nothingToDo = !pendingProblems && !pendingHw && closing.length === 0;
 
   return (
@@ -59,6 +63,13 @@ export default async function TeacherToday() {
           </ul>
         )}
       </Section>
+
+      {owing.length > 0 && (
+        <Link href="/teacher/fees" className="card mb-6 flex items-center justify-between gap-3 hover:bg-sunken">
+          <span className="text-sm"><b>{owing.length}</b> fee{owing.length === 1 ? "" : "s"} outstanding</span>
+          <span className="font-semibold text-red-600">{taka(owedTotal)}</span>
+        </Link>
+      )}
 
       <Section title="Needs your attention">
         {nothingToDo ? (

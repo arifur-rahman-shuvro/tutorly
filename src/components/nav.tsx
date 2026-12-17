@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Bookmark, BookOpen, CalendarDays, Database, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
+  BarChart3, Bookmark, BookOpen, CalendarDays, Database, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
   MessageCircleQuestion, MoreHorizontal, Settings, Trophy, UserCheck, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ const TEACHER: Item[] = [
   { href: "/teacher/library", label: "Notes & Library", icon: Library },
   { href: "/teacher/exams", label: "Quiz & Exams", icon: GraduationCap },
   { href: "/teacher/bank", label: "Question Bank", icon: Database },
+  { href: "/teacher/reports", label: "Reports", icon: BarChart3 },
   { href: "/teacher/results", label: "Results", icon: Trophy },
   { href: "/teacher/problems", label: "Problem Box", icon: MessageCircleQuestion },
   { href: "/teacher/homework", label: "Homework", icon: ClipboardCheck },
