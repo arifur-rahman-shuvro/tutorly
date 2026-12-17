@@ -9,9 +9,9 @@ export function StudentsTabs({ active }: { active: "students" | "groups" }) {
     </Link>
   );
   return (
-    <div className="mb-4 inline-flex gap-1 rounded-xl border border-line bg-surface p-1" role="navigation" aria-label="Students and groups">
+    <div className="mb-4 inline-flex gap-1 rounded-xl border border-line bg-surface p-1" role="navigation" aria-label="Students and batches">
       {tab("students", "/teacher/students", "Students")}
-      {tab("groups", "/teacher/groups", "Groups")}
+      {tab("groups", "/teacher/groups", "Batches")}
     </div>
   );
 }

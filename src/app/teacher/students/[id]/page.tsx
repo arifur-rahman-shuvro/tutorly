@@ -19,9 +19,10 @@ export default async function StudentProfile({ params, searchParams }: PageProps
   const { data: s } = await supabase.from("profiles").select("*").eq("id", id).eq("role", "student").maybeSingle();
   if (!s) notFound();
 
-  const [{ data: groups }, { data: memberships }, { data: attempts }, { data: hw }, { data: problems }] = await Promise.all([
+  const [{ data: groups }, { data: memberships }, { data: enrollHistory }, { data: attempts }, { data: hw }, { data: problems }] = await Promise.all([
     supabase.from("groups").select("id, name").is("archived_at", null).order("name"),
     supabase.from("group_members").select("group_id").eq("student_id", id).is("left_at", null),
+    supabase.from("batch_enrollments").select("id, event, at, groups(name)").eq("student_id", id).order("at", { ascending: false }).limit(30),
     supabase.from("attempts").select("id, exam_id, version_id, mode, score, time_taken_s, submitted_at, exams(title)").eq("student_id", id).eq("status", "submitted").order("submitted_at", { ascending: false }).limit(100),
     supabase.from("homework_submissions").select("id, homework_id, status, created_at, homework(title)").eq("student_id", id).order("created_at", { ascending: false }).limit(20),
     supabase.from("problems").select("id, body, status, created_at").eq("student_id", id).order("created_at", { ascending: false }).limit(10),
@@ -102,6 +103,18 @@ export default async function StudentProfile({ params, searchParams }: PageProps
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Section title="Batch history">
+          {(enrollHistory ?? []).length === 0 ? <Empty title="Not enrolled in any batch yet" /> : (
+            <ul className="card-flat divide-y divide-line text-sm">
+              {((enrollHistory ?? []) as any[]).map((h) => (
+                <li key={h.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                  <span className="min-w-0 truncate"><b>{h.groups?.name ?? "Batch"}</b> <span className="text-muted">{({ joined: "joined", left: "left", transferred_in: "transferred in", transferred_out: "transferred out" } as Record<string, string>)[h.event] ?? h.event}</span></span>
+                  <span className="shrink-0 text-xs text-muted">{fmtDateTime(h.at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
         <Section title="Exam history">
           {graded.length + (attempts ?? []).filter((a) => a.mode === "practice").length === 0 ? <Empty title="No exam attempts yet" /> : (
             <div className="card-flat divide-y divide-line">

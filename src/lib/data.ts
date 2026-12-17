@@ -19,7 +19,7 @@ export async function activeStudents(supabase: SupabaseClient) {
 }
 
 export async function groupsWithCounts(supabase: SupabaseClient, includeArchived = false) {
-  let q = supabase.from("groups").select("id, name, description, archived_at, created_at").order("name");
+  let q = supabase.from("groups").select("id, name, description, subject, schedule_note, archived_at, created_at").order("name");
   if (!includeArchived) q = q.is("archived_at", null);
   const [{ data: groups }, { data: members }] = await Promise.all([
     q,

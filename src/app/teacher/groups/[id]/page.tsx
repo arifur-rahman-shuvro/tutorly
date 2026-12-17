@@ -5,9 +5,11 @@ import { Avatar, Empty, Field, Flash, PageHeader, Section, StatusBadge } from "@
 import { ConfirmButton, SubmitButton } from "@/components/client";
 import { fmtDateTime } from "@/lib/time";
 import type { PageProps } from "@/lib/utils";
-import { addMembers, deleteGroup, removeMember, toggleArchive, updateGroup } from "../actions";
+import { addMembers, deleteGroup, removeMember, toggleArchive, transferMember, updateGroup } from "../actions";
 
-export const metadata = { title: "Group" };
+const EVENT: Record<string, string> = { joined: "joined", left: "left", transferred_in: "transferred in", transferred_out: "transferred out" };
+
+export const metadata = { title: "Batch" };
 
 export default async function GroupPage({ params, searchParams }: PageProps<{ id: string }>) {
   const { id } = await params;
@@ -18,11 +20,13 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
   const { data: g } = await supabase.from("groups").select("*").eq("id", id).maybeSingle();
   if (!g) notFound();
 
-  const [{ data: members }, { data: everyone }, { data: asg }, { count: lectures }] = await Promise.all([
+  const [{ data: members }, { data: everyone }, { data: asg }, { count: lectures }, { data: history }, { data: otherBatches }] = await Promise.all([
     supabase.from("group_members").select("student_id, joined_at, profiles(full_name, student_code, status)").eq("group_id", id).is("left_at", null),
     supabase.from("profiles").select("id, full_name, student_code").eq("role", "student").eq("status", "active").order("full_name"),
     supabase.from("assignments").select("exam_id, exams(id, title, status, mode, window_start, window_end)").eq("group_id", id).not("exam_id", "is", null),
     supabase.from("lecture_sessions").select("id", { count: "exact", head: true }).eq("group_id", id),
+    supabase.from("batch_enrollments").select("id, event, at, student_id, profiles(full_name, student_code)").eq("group_id", id).order("at", { ascending: false }).limit(60),
+    supabase.from("groups").select("id, name").is("archived_at", null).neq("id", id).order("name"),
   ]);
 
   const current = ((members ?? []) as any[]).filter((m) => m.profiles?.status === "active").sort((a, b) => a.profiles.full_name.localeCompare(b.profiles.full_name));
@@ -32,24 +36,47 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
 
   return (
     <>
-      <div className="mb-2"><Link href="/teacher/groups" className="link text-sm">← Groups</Link></div>
-      <PageHeader title={g.name} subtitle={<span className="inline-flex items-center gap-2">{current.length} active students · {lectures ?? 0} lectures held {g.archived_at ? <StatusBadge status="archived" /> : null}</span>}
+      <div className="mb-2"><Link href="/teacher/groups" className="link text-sm">← Batches</Link></div>
+      <PageHeader title={g.name} subtitle={<span className="inline-flex items-center gap-2">{current.length} active students · {lectures ?? 0} lectures held {g.archived_at ? <StatusBadge status="archived" /> : null}{g.subject ? ` · ${g.subject}` : ""}{g.schedule_note ? ` · ${g.schedule_note}` : ""}</span>}
         actions={<Link href={`/teacher/calendar?group=${id}`} className="btn">Lecture calendar</Link>} />
       <Flash ok={sp.ok} err={sp.err} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div>
           <Section title="Members">
-            {current.length === 0 ? <Empty title="No students in this group" hint="Add students from the panel on the right." /> : (
+            {current.length === 0 ? <Empty title="No students in this batch" hint="Add students from the panel on the right." /> : (
               <ul className="card-flat divide-y divide-line">
                 {current.map((m) => (
-                  <li key={m.student_id} className="flex items-center gap-3 px-4 py-2.5">
+                  <li key={m.student_id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                     <Avatar name={m.profiles.full_name} />
                     <Link href={`/teacher/students/${m.student_id}`} className="min-w-0 flex-1 hover:underline">
                       <div className="truncate font-medium">{m.profiles.full_name}</div>
                       <div className="text-xs text-muted">{m.profiles.student_code}</div>
                     </Link>
-                    <form action={removeMember}><input type="hidden" name="id" value={id} /><input type="hidden" name="student" value={m.student_id} /><ConfirmButton message={`Remove ${m.profiles.full_name} from this group?`} className="btn-ghost">Remove</ConfirmButton></form>
+                    {(otherBatches ?? []).length > 0 && !g.archived_at && (
+                      <form action={transferMember} className="flex items-center gap-1">
+                        <input type="hidden" name="id" value={id} /><input type="hidden" name="student" value={m.student_id} />
+                        <select name="to" className="input h-9 w-28 py-0 text-xs sm:w-36" aria-label={`Move ${m.profiles.full_name} to`} defaultValue="">
+                          <option value="" disabled>Move to…</option>
+                          {(otherBatches ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                        </select>
+                        <button className="btn btn-sm">Move</button>
+                      </form>
+                    )}
+                    <form action={removeMember}><input type="hidden" name="id" value={id} /><input type="hidden" name="student" value={m.student_id} /><ConfirmButton message={`Remove ${m.profiles.full_name} from this batch?`} className="btn-ghost">Remove</ConfirmButton></form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          <Section title="Enrollment history">
+            {(history ?? []).length === 0 ? <Empty title="No enrollment events yet" /> : (
+              <ul className="card-flat divide-y divide-line text-sm">
+                {((history ?? []) as any[]).map((h) => (
+                  <li key={h.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                    <span className="min-w-0 truncate"><b>{h.profiles?.full_name ?? "Student"}</b> <span className="text-muted">{EVENT[h.event] ?? h.event}</span></span>
+                    <span className="shrink-0 text-xs text-muted">{fmtDateTime(h.at)}</span>
                   </li>
                 ))}
               </ul>
@@ -57,7 +84,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
           </Section>
 
           <Section title="Exams and leaderboards">
-            {exams.length === 0 ? <Empty title="No exams assigned to this group yet" /> : (
+            {exams.length === 0 ? <Empty title="No exams assigned to this batch yet" /> : (
               <ul className="card-flat divide-y divide-line">
                 {exams.map((e) => (
                   <li key={e.id}><Link href={`/teacher/exams/${e.id}/results`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-sunken">
@@ -90,10 +117,16 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
           </form>
 
           <form action={updateGroup} className="card space-y-3">
-            <h2 className="text-lg font-semibold">Edit group</h2>
+            <h2 className="text-lg font-semibold">Edit batch</h2>
             <input type="hidden" name="id" value={id} />
             <Field label="Name"><input name="name" defaultValue={g.name} className="input" required maxLength={80} /></Field>
             <Field label="Description"><input name="description" defaultValue={g.description ?? ""} className="input" maxLength={300} /></Field>
+            <Field label="Subject"><input name="subject" defaultValue={g.subject ?? ""} className="input" maxLength={80} /></Field>
+            <Field label="Schedule" hint="e.g. Sat, Mon, Wed 5:00 PM"><input name="schedule_note" defaultValue={g.schedule_note ?? ""} className="input" maxLength={200} /></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Starts"><input type="date" name="starts_on" defaultValue={g.starts_on ?? ""} className="input" /></Field>
+              <Field label="Ends"><input type="date" name="ends_on" defaultValue={g.ends_on ?? ""} className="input" /></Field>
+            </div>
             <SubmitButton>Save</SubmitButton>
           </form>
 
@@ -101,13 +134,13 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
             <h2 className="text-lg font-semibold">Archive or delete</h2>
             <form action={toggleArchive} className="space-y-2">
               <input type="hidden" name="id" value={id} /><input type="hidden" name="archive" value={g.archived_at ? "0" : "1"} />
-              <p className="text-sm text-muted">{g.archived_at ? "Restore this group so it appears in pickers again." : "Archiving hides the group from pickers but keeps every exam, result and lecture record."}</p>
-              <button className="btn btn-sm">{g.archived_at ? "Restore group" : "Archive group"}</button>
+              <p className="text-sm text-muted">{g.archived_at ? "Restore this batch so it appears in pickers again." : "Archiving hides the batch from pickers but keeps every exam, result and lecture record."}</p>
+              <button className="btn btn-sm">{g.archived_at ? "Restore batch" : "Archive batch"}</button>
             </form>
             <form action={deleteGroup} className="space-y-2 border-t border-line pt-3">
               <input type="hidden" name="id" value={id} />
-              <p className="text-sm text-muted">Delete is only possible when nothing was ever assigned to the group.</p>
-              <ConfirmButton message="Delete this group permanently?">Delete group</ConfirmButton>
+              <p className="text-sm text-muted">Delete is only possible only for a batch that never had students or content.</p>
+              <ConfirmButton message="Delete this batch permanently?">Delete batch</ConfirmButton>
             </form>
           </div>
         </div>

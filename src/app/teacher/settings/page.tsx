@@ -47,6 +47,11 @@ export default async function TeacherSettings({ searchParams }: { searchParams: 
             <p className="text-sm text-muted">Downloads every student, group, exam, result, homework and notice as one JSON file. Notes themselves stay in your Google Drive. Do this regularly, and always before deleting anything.</p>
             <a href="/teacher/export" className="btn" download><Download size={16} /> Download backup (JSON)</a>
           </div>
+          <div className="card space-y-3">
+            <h2 className="text-lg font-semibold">Audit log</h2>
+            <p className="text-sm text-muted">A permanent record of password resets, deactivations, batch changes and deletions.</p>
+            <a href="/teacher/audit" className="btn">View audit log</a>
+          </div>
         </div>
       </div>
     </>

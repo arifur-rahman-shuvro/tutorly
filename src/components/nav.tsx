@@ -13,7 +13,7 @@ type Item = { href: string; label: string; icon: LucideIcon; match?: string[] };
 
 const TEACHER: Item[] = [
   { href: "/teacher", label: "Today", icon: Home },
-  { href: "/teacher/students", label: "Students & Groups", icon: Users, match: ["/teacher/students", "/teacher/groups"] },
+  { href: "/teacher/students", label: "Students & Batches", icon: Users, match: ["/teacher/students", "/teacher/groups"] },
   { href: "/teacher/library", label: "Notes & Library", icon: Library },
   { href: "/teacher/exams", label: "Quiz & Exams", icon: GraduationCap },
   { href: "/teacher/results", label: "Results", icon: Trophy },
@@ -27,6 +27,7 @@ const TEACHER_PRIMARY = ["/teacher", "/teacher/students", "/teacher/library", "/
 
 const STUDENT: Item[] = [
   { href: "/student", label: "Home", icon: Home },
+  { href: "/student/batches", label: "My Batches", icon: Users },
   { href: "/student/library", label: "My Notes", icon: BookOpen },
   { href: "/student/exams", label: "Quiz & Exams", icon: GraduationCap },
   { href: "/student/homework", label: "Homework", icon: ClipboardCheck },

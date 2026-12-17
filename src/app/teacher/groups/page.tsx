@@ -7,7 +7,7 @@ import { groupsWithCounts } from "@/lib/data";
 import type { Search } from "@/lib/utils";
 import { createGroup } from "./actions";
 
-export const metadata = { title: "Groups" };
+export const metadata = { title: "Batches" };
 
 export default async function GroupsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -19,21 +19,21 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <StudentsTabs active="groups" />
-      <PageHeader title="Groups" subtitle="Batches of students. A student can be in several groups." />
+      <PageHeader title="Batches" subtitle="Each batch you teach. A student can be in several batches." />
       <Flash ok={sp.ok} err={sp.err} />
 
       <form action={createGroup} className="card mb-6 grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
-        <Field label="New group name"><input name="name" className="input" required maxLength={80} placeholder="e.g. Class 9 Math, Evening" /></Field>
+        <Field label="New batch name"><input name="name" className="input" required maxLength={80} placeholder="e.g. Class 9 Math, Evening" /></Field>
         <Field label="Description (optional)"><input name="description" className="input" maxLength={300} /></Field>
-        <SubmitButton>Create group</SubmitButton>
+        <SubmitButton>Create batch</SubmitButton>
       </form>
 
-      {live.length === 0 ? <Empty title="No groups yet" hint="Create a group for each batch you teach. You can then assign notes, exams, homework and notices to the whole batch at once." /> : (
+      {live.length === 0 ? <Empty title="No batches yet" hint="Create a batch for each class you teach. You can then assign notes, exams, homework and notices to the whole batch at once." /> : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {live.map((g) => (
             <Link key={g.id} href={`/teacher/groups/${g.id}`} className="card transition-colors hover:bg-sunken">
               <div className="font-serif text-lg font-semibold">{g.name}</div>
-              {g.description ? <p className="mt-0.5 line-clamp-2 text-sm text-muted">{g.description}</p> : null}
+              {(g as any).subject || (g as any).schedule_note ? <p className="mt-0.5 line-clamp-2 text-sm text-muted">{[(g as any).subject, (g as any).schedule_note].filter(Boolean).join(" · ")}</p> : g.description ? <p className="mt-0.5 line-clamp-2 text-sm text-muted">{g.description}</p> : null}
               <div className="mt-3 text-sm text-muted">{g.count} active student{g.count === 1 ? "" : "s"}</div>
             </Link>
           ))}
@@ -42,7 +42,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
 
       {archived.length > 0 && (
         <details className="mt-8">
-          <summary className="cursor-pointer text-sm font-medium text-muted">Archived groups ({archived.length})</summary>
+          <summary className="cursor-pointer text-sm font-medium text-muted">Archived batches ({archived.length})</summary>
           <ul className="card-flat mt-2 divide-y divide-line">
             {archived.map((g) => <li key={g.id}><Link href={`/teacher/groups/${g.id}`} className="block px-4 py-3 hover:bg-sunken">{g.name}</Link></li>)}
           </ul>

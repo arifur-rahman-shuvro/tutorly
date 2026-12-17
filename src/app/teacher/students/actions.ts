@@ -131,6 +131,7 @@ export async function resetPassword(formData: FormData) {
   const password = custom || generatePassword();
   const err = await applyPassword(id, password);
   if (err) flash(`/teacher/students/${id}`, "err", err);
+  await supabase.rpc("log_audit", { p_action: "student.password_reset", p_entity: "student", p_entity_id: id, p_details: { student_code: p.student_code } });
   await setCredentials([{ name: p.full_name, code: p.student_code, password }]);
   redirect("/teacher/students/credentials");
 }
@@ -169,6 +170,7 @@ export async function removePersonalData(formData: FormData) {
   if (!p) flash("/teacher/students", "err", "Student not found.");
   if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== p.student_code) flash(path, "err", "Type the Student ID exactly to confirm.");
 
+  await supabase.rpc("log_audit", { p_action: "student.personal_data_removed", p_entity: "student", p_entity_id: id, p_details: { student_code: p.student_code } });
   const admin = createAdminClient();
   await wipeFiles(id);
   await admin.from("problems").update({ image_path: null }).eq("student_id", id);
@@ -191,6 +193,7 @@ export async function eraseStudent(formData: FormData) {
   if (!p) flash("/teacher/students", "err", "Student not found.");
   if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== p.student_code) flash(path, "err", "Type the Student ID exactly to confirm.");
 
+  await supabase.rpc("log_audit", { p_action: "student.erased", p_entity: "student", p_entity_id: null, p_details: { student_code: p.student_code } });
   const admin = createAdminClient();
   await wipeFiles(id);
   const { error } = await admin.auth.admin.deleteUser(id); // profile and all records cascade
