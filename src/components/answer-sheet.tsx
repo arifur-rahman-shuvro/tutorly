@@ -1,9 +1,10 @@
 import { Check, X, Minus } from "lucide-react";
 import { cn, fmtMarks } from "@/lib/utils";
 import { fmtDateTime, fmtDuration } from "@/lib/time";
+import { optionLabel, romanLabel } from "@/lib/labels";
 
 type Opt = { id: string; body: string };
-type Q = { id: string; body: string; marks: number; selected: string | null; correct: string; options: Opt[] };
+type Q = { id: string; body: string; marks: number; selected: string | null; correct: string; options: Opt[]; explanation?: string | null; statements?: string[]; label_style?: string };
 
 /** Renders the JSON from get_attempt_review(). The server already withholds what the viewer may not see. */
 export function AnswerSheet({ review }: { review: any }) {
@@ -37,13 +38,18 @@ export function AnswerSheet({ review }: { review: any }) {
                     <span className="ml-1.5 opacity-70">{fmtMarks(q.marks)}</span>
                   </span>
                 </div>
+                {q.statements && q.statements.length > 0 && (
+                  <ol className="mt-2 space-y-1 text-sm">
+                    {q.statements.map((s, k) => <li key={k} className="flex gap-2"><span className="w-6 shrink-0 text-muted">{romanLabel(k)}.</span><span className="min-w-0 flex-1 whitespace-pre-wrap">{s}</span></li>)}
+                  </ol>
+                )}
                 <ul className="mt-3 space-y-1.5">
                   {q.options.map((o, k) => {
                     const isCorrect = o.id === q.correct, isChosen = o.id === q.selected;
                     return (
                       <li key={o.id} className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
                         isCorrect ? "border-good/40 bg-good/10" : isChosen ? "border-bad/40 bg-bad/10" : "border-line")}>
-                        <span className="w-5 shrink-0 font-medium text-muted">{String.fromCharCode(65 + k)}</span>
+                        <span className="w-5 shrink-0 font-medium text-muted">{optionLabel(q.label_style, k)}</span>
                         <span className="min-w-0 flex-1">{o.body}</span>
                         {isChosen && <span className="shrink-0 text-xs font-medium">Your pick</span>}
                         {isCorrect && <Check size={16} className="shrink-0 text-good" aria-label="Correct answer" />}
@@ -51,6 +57,7 @@ export function AnswerSheet({ review }: { review: any }) {
                     );
                   })}
                 </ul>
+                {q.explanation ? <div className="mt-3 rounded-lg bg-sunken p-3 text-sm"><div className="mb-0.5 text-xs font-semibold uppercase tracking-wide text-muted">Explanation</div><p className="whitespace-pre-wrap leading-relaxed">{q.explanation}</p></div> : null}
               </li>
             );
           })}

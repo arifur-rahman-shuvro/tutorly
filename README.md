@@ -15,6 +15,9 @@ Deliberately excluded: attendance, fees, live classes, AI tutor, public sign-up,
 5. `npm install`, then create the teacher: `npm run create-teacher -- you@example.com "Your Name" "a-strong-password"`.
 6. `npm run dev`, then log in with your email. Add students; they log in with their Student ID.
 
+## Questions: JSON import, statements, explanations
+Exam -> Questions -> **Import JSON** accepts `{"questions":[{"question","options"(2-8),"answer":"B" or "খ","statements"?,"explanation"?,"marks"?,"label_style"?}]}`. `statements` makes a multi-statement (বহুপদী) question; options can be labelled A B C D or ক খ গ ঘ. Exactly one option is correct. Explanations are shown to students only when the answer review opens. The prompt to give an AI together with a book / question PDF / photo is in `docs/ai-question-prompt.md` and behind the **Copy the AI prompt** button. Apply migration `0007` before using it.
+
 ## Deploy on Cloudflare Workers (free plan)
 The app also runs on Cloudflare Workers through the OpenNext adapter (config: `wrangler.jsonc`, `open-next.config.ts`).
 1. Cloudflare dashboard -> Workers & Pages -> Create -> Import a repository (GitHub) -> `tutorly`.

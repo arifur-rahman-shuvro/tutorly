@@ -468,3 +468,46 @@ begin
   perform tp.ok(tp.count('select 1 from storage.objects') = 1, 'student reads only own storage folder');
   reset role;
 end $$;
+
+-- ------------------------------------------------------------------ richer questions (0007)
+do $$
+declare v_att uuid; v_paper jsonb; v_rev jsonb; e2 uuid;
+begin
+  perform tp.as_user(tp.t());
+  insert into public.exams (id, title, mode, status, attempt_limit, result_visibility, results_after_close)
+  values ('dddddddd-0000-0000-0000-0000000000f7', 'Bangla MCQ', 'individual', 'draft', 1, 'full', false);
+  perform public.save_exam_questions('dddddddd-0000-0000-0000-0000000000f7', '[
+    {"body":"Which are true?","statements":["i. first","ii. second","iii. third"],"label_style":"bn",
+     "options":["i ও ii","i ও iii","ii ও iii","i, ii ও iii","none"],"correct":3,"explanation":"All three hold.","marks":2},
+    {"body":"Plain?","options":["a","b"],"correct":0}]'::jsonb);
+  perform tp.ok((select count(*) from public.questions q join public.exam_versions v on v.id = q.version_id
+                 where v.exam_id = 'dddddddd-0000-0000-0000-0000000000f7' and array_length(q.statements, 1) = 3
+                   and q.label_style = 'bn' and q.explanation = 'All three hold.') = 1, 'statements, label style and explanation saved');
+  perform tp.ok((select count(*) from public.options o join public.questions q on q.id = o.question_id
+                 where q.body = 'Which are true?') = 5, 'five options stored');
+  perform tp.raises($q$select public.save_exam_questions('dddddddd-0000-0000-0000-0000000000f7', '[{"body":"x","options":["1","2","3","4","5","6","7","8","9"],"correct":0}]'::jsonb)$q$, 'more than 8 options');
+  perform tp.raises($q$select public.save_exam_questions('dddddddd-0000-0000-0000-0000000000f7', '[{"body":"x","options":["a","b"],"correct":0,"label_style":"zz"}]'::jsonb)$q$, 'label style');
+  perform public.save_exam_questions('dddddddd-0000-0000-0000-0000000000f7', '[
+    {"body":"Which are true?","statements":["i. first","ii. second","iii. third"],"label_style":"bn",
+     "options":["i ও ii","i ও iii","ii ও iii","i, ii ও iii","none"],"correct":3,"explanation":"All three hold.","marks":2},
+    {"body":"Plain?","options":["a","b"],"correct":0}]'::jsonb);
+  insert into public.assignments (exam_id, target_type, student_id) values ('dddddddd-0000-0000-0000-0000000000f7', 'student', tp.s1());
+  update public.exams set status = 'published' where id = 'dddddddd-0000-0000-0000-0000000000f7';
+  e2 := public.duplicate_exam('dddddddd-0000-0000-0000-0000000000f7');
+  perform tp.ok((select count(*) from public.questions q join public.exam_versions v on v.id = q.version_id
+                 where v.exam_id = e2 and q.explanation is not null and q.label_style = 'bn') = 1, 'duplicate keeps the new fields');
+  reset role;
+
+  perform tp.as_user(tp.s1());
+  v_att := public.start_attempt('dddddddd-0000-0000-0000-0000000000f7');
+  v_paper := public.get_attempt_paper(v_att);
+  perform tp.ok(v_paper->'questions'->0->'statements' is not null and jsonb_array_length(v_paper->'questions'->0->'statements') = 3, 'paper carries statements');
+  perform tp.ok(v_paper->'questions'->0->>'label_style' = 'bn', 'paper carries label style');
+  perform tp.ok(position('explanation' in v_paper::text) = 0, 'paper never carries explanations');
+  perform tp.ok(position('All three hold' in v_paper::text) = 0, 'explanation text not in paper');
+  perform public.submit_attempt(v_att);
+  v_rev := public.get_attempt_review(v_att);
+  perform tp.ok(v_rev->>'level' = 'full', 'review is full for this exam');
+  perform tp.ok(v_rev->'questions'->0->>'explanation' = 'All three hold.', 'review shows the explanation');
+  reset role;
+end $$;

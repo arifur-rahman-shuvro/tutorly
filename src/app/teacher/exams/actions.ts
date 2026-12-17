@@ -73,8 +73,11 @@ export async function saveExam(formData: FormData) {
 const qSchema = z.array(z.object({
   body: z.string().trim().min(1, "Every question needs text."),
   marks: z.coerce.number().positive("Marks must be positive.").max(1000),
-  options: z.array(z.string().trim().min(1, "Options cannot be empty.")).min(2, "Each question needs at least 2 options.").max(6),
+  options: z.array(z.string().trim().min(1, "Options cannot be empty.")).min(2, "Each question needs at least 2 options.").max(8, "At most 8 options per question."),
   correct: z.coerce.number().int().min(0),
+  explanation: z.string().trim().max(3000).optional().default(""),
+  statements: z.array(z.string().trim().min(1, "Statements cannot be empty.")).max(8).optional().default([]),
+  label_style: z.enum(["en", "bn"]).optional().default("en"),
 })).max(300);
 
 export async function saveQuestions(formData: FormData) {

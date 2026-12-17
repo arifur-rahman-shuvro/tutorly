@@ -34,14 +34,14 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
     const { data: v } = await supabase.from("exam_versions").select("id").eq("exam_id", id).eq("version_no", e.current_version).maybeSingle();
     if (v) {
       const [{ data: qs }, { count }] = await Promise.all([
-        supabase.from("questions").select("id, body, marks, position, options(id, body, position), question_keys(option_id)").eq("version_id", v.id).order("position"),
+        supabase.from("questions").select("id, body, marks, position, explanation, statements, label_style, options(id, body, position), question_keys(option_id)").eq("version_id", v.id).order("position"),
         supabase.from("attempts").select("id", { count: "exact", head: true }).eq("exam_id", id),
       ]);
       attemptCount = count ?? 0;
       questions = ((qs ?? []) as any[]).map((q) => {
         const opts = [...q.options].sort((a: any, b: any) => a.position - b.position);
         const key = Array.isArray(q.question_keys) ? q.question_keys[0]?.option_id : q.question_keys?.option_id;
-        return { body: q.body, marks: Number(q.marks), options: opts.map((o: any) => o.body), correct: Math.max(0, opts.findIndex((o: any) => o.id === key)) };
+        return { body: q.body, marks: Number(q.marks), options: opts.map((o: any) => o.body), correct: Math.max(0, opts.findIndex((o: any) => o.id === key)), explanation: q.explanation ?? "", statements: q.statements ?? [], labelStyle: q.label_style === "bn" ? "bn" : "en" };
       });
     }
   }

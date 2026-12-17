@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { optionLabel, romanLabel } from "@/lib/labels";
 import { saveAnswerAction } from "@/app/student/exams/actions";
 
 type Opt = { id: string; body: string };
-type Q = { id: string; body: string; marks: number; selected: string | null; options: Opt[] };
+type Q = { id: string; body: string; marks: number; selected: string | null; options: Opt[]; statements?: string[]; label_style?: string };
 
 function fmt(s: number) {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
@@ -101,6 +102,11 @@ export function ExamRunner({
       <div className="card fade-in" key={q.id}>
         <div className="mb-1 flex items-center justify-between text-sm text-muted"><span>Question {i + 1} of {questions.length}</span><span>{q.marks} mark{q.marks === 1 ? "" : "s"}</span></div>
         <p className="whitespace-pre-wrap text-lg leading-relaxed">{q.body}</p>
+        {q.statements && q.statements.length > 0 && (
+          <ol className="mt-3 space-y-1.5 text-[16px] leading-relaxed">
+            {q.statements.map((s, k) => <li key={k} className="flex gap-2"><span className="w-7 shrink-0 text-muted">{romanLabel(k)}.</span><span className="min-w-0 flex-1 whitespace-pre-wrap">{s}</span></li>)}
+          </ol>
+        )}
         <fieldset className="mt-4 space-y-2">
           <legend className="sr-only">Choose one answer</legend>
           {q.options.map((o, k) => {
@@ -108,7 +114,7 @@ export function ExamRunner({
             return (
               <label key={o.id} className={cn("flex min-h-[52px] cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-[16px] transition-colors", on ? "border-brand bg-brand/10" : "border-line hover:bg-sunken")}>
                 <input type="radio" name={`q-${q.id}`} className="sr-only" checked={on} onChange={() => choose(q.id, o.id)} />
-                <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border text-sm font-semibold", on ? "border-brand bg-brand text-brand-ink" : "border-line text-muted")}>{String.fromCharCode(65 + k)}</span>
+                <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border text-sm font-semibold", on ? "border-brand bg-brand text-brand-ink" : "border-line text-muted")}>{optionLabel(q.label_style, k)}</span>
                 <span className="min-w-0 flex-1">{o.body}</span>
               </label>
             );
