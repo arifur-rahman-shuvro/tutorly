@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BookOpen, CalendarDays, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, Megaphone,
+  BookOpen, CalendarDays, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
   MessageCircleQuestion, MoreHorizontal, Settings, Trophy, Users, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ type Item = { href: string; label: string; icon: LucideIcon; match?: string[] };
 const TEACHER: Item[] = [
   { href: "/teacher", label: "Today", icon: Home },
   { href: "/teacher/students", label: "Students & Batches", icon: Users, match: ["/teacher/students", "/teacher/groups"] },
+  { href: "/teacher/curriculum", label: "Curriculum", icon: ListTree },
   { href: "/teacher/library", label: "Notes & Library", icon: Library },
   { href: "/teacher/exams", label: "Quiz & Exams", icon: GraduationCap },
   { href: "/teacher/results", label: "Results", icon: Trophy },
@@ -28,6 +29,7 @@ const TEACHER_PRIMARY = ["/teacher", "/teacher/students", "/teacher/library", "/
 const STUDENT: Item[] = [
   { href: "/student", label: "Home", icon: Home },
   { href: "/student/batches", label: "My Batches", icon: Users },
+  { href: "/student/syllabus", label: "Syllabus", icon: ListTree },
   { href: "/student/library", label: "My Notes", icon: BookOpen },
   { href: "/student/exams", label: "Quiz & Exams", icon: GraduationCap },
   { href: "/student/homework", label: "Homework", icon: ClipboardCheck },

@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
 import { Avatar, Empty, Field, Flash, PageHeader, Section, StatusBadge } from "@/components/ui";
 import { ConfirmButton, SubmitButton } from "@/components/client";
-import { fmtDateTime } from "@/lib/time";
+import { fmtDate, fmtDateTime } from "@/lib/time";
 import type { PageProps } from "@/lib/utils";
+import { toggleTopic } from "../../curriculum/actions";
 import { addMembers, deleteGroup, removeMember, toggleArchive, transferMember, updateGroup } from "../actions";
 
 const EVENT: Record<string, string> = { joined: "joined", left: "left", transferred_in: "transferred in", transferred_out: "transferred out" };
@@ -20,14 +21,24 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
   const { data: g } = await supabase.from("groups").select("*").eq("id", id).maybeSingle();
   if (!g) notFound();
 
-  const [{ data: members }, { data: everyone }, { data: asg }, { count: lectures }, { data: history }, { data: otherBatches }] = await Promise.all([
+  const [{ data: members }, { data: everyone }, { data: asg }, { count: lectures }, { data: history }, { data: otherBatches }, { data: courses }] = await Promise.all([
     supabase.from("group_members").select("student_id, joined_at, profiles(full_name, student_code, status)").eq("group_id", id).is("left_at", null),
     supabase.from("profiles").select("id, full_name, student_code").eq("role", "student").eq("status", "active").order("full_name"),
     supabase.from("assignments").select("exam_id, exams(id, title, status, mode, window_start, window_end)").eq("group_id", id).not("exam_id", "is", null),
     supabase.from("lecture_sessions").select("id", { count: "exact", head: true }).eq("group_id", id),
     supabase.from("batch_enrollments").select("id, event, at, student_id, profiles(full_name, student_code)").eq("group_id", id).order("at", { ascending: false }).limit(60),
     supabase.from("groups").select("id, name").is("archived_at", null).neq("id", id).order("name"),
+    supabase.from("courses").select("id, name").order("name"),
   ]);
+  const [{ data: syl }, { data: prog }] = g.course_id
+    ? await Promise.all([
+        supabase.from("chapters").select("id, title, position, topics(id, title, position)").eq("course_id", g.course_id).order("position"),
+        supabase.from("topic_progress").select("topic_id, covered_on").eq("group_id", id),
+      ])
+    : [{ data: [] as any[] }, { data: [] as any[] }];
+  const covered = new Map(((prog ?? []) as any[]).map((p) => [p.topic_id, p.covered_on]));
+  const totalTopics = ((syl ?? []) as any[]).reduce((n, c) => n + c.topics.length, 0);
+  const doneTopics = ((syl ?? []) as any[]).reduce((n, c) => n + c.topics.filter((t: any) => covered.has(t.id)).length, 0);
 
   const current = ((members ?? []) as any[]).filter((m) => m.profiles?.status === "active").sort((a, b) => a.profiles.full_name.localeCompare(b.profiles.full_name));
   const memberIds = new Set(current.map((m) => m.student_id));
@@ -67,6 +78,37 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
                   </li>
                 ))}
               </ul>
+            )}
+          </Section>
+
+          <div id="syllabus" />
+          <Section title={g.course_id ? `Syllabus coverage · ${doneTopics}/${totalTopics} topics` : "Syllabus coverage"}>
+            {!g.course_id ? <Empty title="No course linked" hint="Choose a course in Edit batch to track what you have covered." /> : (syl ?? []).length === 0 ? <Empty title="This course has no chapters yet" /> : (
+              <div className="space-y-3">
+                <div className="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={totalTopics ? Math.round((doneTopics / totalTopics) * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full bg-[rgb(var(--brand))]" style={{ width: `${totalTopics ? (doneTopics / totalTopics) * 100 : 0}%` }} />
+                </div>
+                {((syl ?? []) as any[]).map((ch) => (
+                  <div key={ch.id} className="card-flat">
+                    <div className="border-b border-line px-4 py-2 font-medium">{ch.title}</div>
+                    <ul className="divide-y divide-line">
+                      {[...ch.topics].sort((a: any, b: any) => a.position - b.position).map((t: any) => {
+                        const on = covered.has(t.id);
+                        return (
+                          <li key={t.id}>
+                            <form action={toggleTopic} className="flex min-h-[44px] items-center gap-3 px-4">
+                              <input type="hidden" name="group" value={id} /><input type="hidden" name="topic" value={t.id} /><input type="hidden" name="covered" value={on ? "0" : "1"} />
+                              <button className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border text-sm ${on ? "border-transparent bg-[rgb(var(--brand))] text-white" : "border-line"}`} aria-label={on ? `Mark ${t.title} not covered` : `Mark ${t.title} covered`} aria-pressed={on}>{on ? "✓" : ""}</button>
+                              <span className={`min-w-0 flex-1 text-sm ${on ? "text-muted line-through" : ""}`}>{t.title}</span>
+                              {on ? <span className="shrink-0 text-xs text-muted">{fmtDate(covered.get(t.id))}</span> : null}
+                            </form>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             )}
           </Section>
 
@@ -122,6 +164,12 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
             <Field label="Name"><input name="name" defaultValue={g.name} className="input" required maxLength={80} /></Field>
             <Field label="Description"><input name="description" defaultValue={g.description ?? ""} className="input" maxLength={300} /></Field>
             <Field label="Subject"><input name="subject" defaultValue={g.subject ?? ""} className="input" maxLength={80} /></Field>
+            <Field label="Course" hint="Link a course to track syllabus coverage.">
+              <select name="course_id" defaultValue={g.course_id ?? ""} className="input">
+                <option value="">None</option>
+                {(courses ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
             <Field label="Schedule" hint="e.g. Sat, Mon, Wed 5:00 PM"><input name="schedule_note" defaultValue={g.schedule_note ?? ""} className="input" maxLength={200} /></Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Starts"><input type="date" name="starts_on" defaultValue={g.starts_on ?? ""} className="input" /></Field>
