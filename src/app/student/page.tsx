@@ -47,12 +47,12 @@ export default async function StudentHome() {
 
   return (
     <>
-      <div className="glass relative mb-6 overflow-hidden rounded-3xl p-5 sm:p-7">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-brand/20 blur-3xl" aria-hidden />
+      <div className="card-hero relative mb-6 overflow-hidden rounded-3xl border p-5 shadow-pop sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/25 blur-3xl" aria-hidden />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold sm:text-3xl">Welcome, {profile.full_name.split(" ")[0]}</h1>
-            <p className="mt-1 text-sm text-muted">Your exams, homework and notes in one place.</p>
+            <p className="mt-1 text-sm text-white/80">Your exams, homework and notes in one place.</p>
           </div>
           <Link href="/student/problems/new" className="btn btn-primary no-print"><MessageCirclePlus size={16} aria-hidden /> Ask a question</Link>
         </div>

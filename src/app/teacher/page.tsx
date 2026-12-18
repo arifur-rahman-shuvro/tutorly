@@ -66,14 +66,14 @@ export default async function TeacherToday() {
 
   return (
     <>
-      <div className="glass relative mb-7 overflow-hidden rounded-3xl p-5 sm:p-7">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-brand/20 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-accent/15 blur-3xl" aria-hidden />
+      <div className="card-hero relative mb-7 overflow-hidden rounded-3xl border p-5 shadow-pop sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/25 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-pink/40 blur-3xl" aria-hidden />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-muted">{dateLabel}</p>
+            <p className="text-sm font-medium text-white/80">{dateLabel}</p>
             <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">Hello, {profile.full_name.split(" ")[0]}</h1>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-white/80">
               {taughtToday ? "Today is marked as a teaching day" : "Today is not marked yet"}
               {(pendingProblems || pendingHw) ? ` · ${(pendingProblems ?? 0) + (pendingHw ?? 0)} item${(pendingProblems ?? 0) + (pendingHw ?? 0) === 1 ? "" : "s"} waiting for you` : " · all caught up"}
             </p>
@@ -86,10 +86,10 @@ export default async function TeacherToday() {
       </div>
 
       <div className="stagger mb-7 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat icon={Users} label="Active students" value={active} note={`${list.length} total · ${inactive} inactive`} href="/teacher/students?status=active" />
+        <Stat hue="brand" icon={Users} label="Active students" value={active} note={`${list.length} total · ${inactive} inactive`} href="/teacher/students?status=active" />
         <Stat icon={Wallet} label="Collected this month" value={taka(collected)} tone="good" href="/teacher/fees" />
         <Stat icon={Wallet} label="Outstanding fees" value={taka(owedTotal)} tone={owedTotal > 0 ? "bad" : undefined} note={`${owing.length} unpaid`} href="/teacher/fees" />
-        <Stat icon={CalendarDays} label="Teaching days this month" value={taughtThisMonth ?? 0} note={taughtToday ? "Today marked" : "Today not marked"} href="/teacher/calendar" />
+        <Stat hue="sky" icon={CalendarDays} label="Teaching days this month" value={taughtThisMonth ?? 0} note={taughtToday ? "Today marked" : "Today not marked"} href="/teacher/calendar" />
       </div>
 
       <Section title="Needs your attention">
@@ -138,9 +138,9 @@ export default async function TeacherToday() {
         <div className="card">
           <h2 className="mb-3 text-base font-semibold">At a glance</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat icon={GraduationCap} label="Ongoing exams" value={ongoing.length} href="/teacher/exams?state=ongoing" />
-            <Stat icon={CalendarDays} label="Upcoming exams" value={upcoming.length} href="/teacher/exams?state=upcoming" />
-            <Stat icon={UsersRound} label="Batches" value={groups.count ?? 0} href="/teacher/groups" />
+            <Stat hue="accent" icon={GraduationCap} label="Ongoing exams" value={ongoing.length} href="/teacher/exams?state=ongoing" />
+            <Stat hue="pink" icon={CalendarDays} label="Upcoming exams" value={upcoming.length} href="/teacher/exams?state=upcoming" />
+            <Stat hue="amber" icon={UsersRound} label="Batches" value={groups.count ?? 0} href="/teacher/groups" />
             <Stat icon={ClipboardCheck} label="To review" value={(pendingHw ?? 0) + (pendingProblems ?? 0)} tone={(pendingHw ?? 0) + (pendingProblems ?? 0) > 0 ? "warn" : undefined} />
           </div>
         </div>

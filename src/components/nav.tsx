@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon; match?: string[] };
 type Group = { title: string; items: Item[] };
+const HUES = ["hue-brand", "hue-accent", "hue-pink", "hue-amber", "hue-sky"];
 
 const TEACHER_GROUPS: Group[] = [
   { title: "Overview", items: [{ href: "/teacher", label: "Today", icon: Home }] },
@@ -100,18 +101,17 @@ export function Nav({ role }: { role: "teacher" | "student" }) {
       <nav aria-label="Main" className={cn("no-print glass-strong hidden shrink-0 border-y-0 border-l-0 transition-[width] duration-200 md:block", collapsed ? "w-[68px]" : "w-64")}>
         <div className="sticky top-14 flex max-h-[calc(100vh-3.5rem)] flex-col overflow-y-auto p-3">
           <div className="flex-1 space-y-4">
-            {groups.map((g) => (
-              <div key={g.title}>
-                {!collapsed && g.title !== "Overview" ? <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</div> : g.title !== "Overview" ? <div className="mx-3 mb-1 border-t border-line" /> : null}
+            {groups.map((g, gi) => (
+              <div key={g.title} className={HUES[gi % HUES.length]}>
+                {!collapsed && g.title !== "Overview" ? <div className="mb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-[rgb(var(--c))]">{g.title}</div> : g.title !== "Overview" ? <div className="mx-3 mb-1 border-t border-line" /> : null}
                 <div className="space-y-0.5">
                   {g.items.map((i) => {
                     const on = isActive(path, i, root);
                     return (
                       <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} title={collapsed ? i.label : undefined}
-                        className={cn("group relative flex min-h-[40px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors", collapsed && "justify-center px-0",
-                          on ? "bg-brand/12 text-brand" : "text-ink/80 hover:bg-sunken hover:text-ink")}>
-                        {on ? <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand" aria-hidden /> : null}
-                        <i.icon size={18} aria-hidden className="shrink-0" />
+                        className={cn("group relative flex min-h-[44px] items-center gap-3 rounded-2xl px-2 text-sm font-semibold transition-all", collapsed && "justify-center px-0",
+                          on ? "bg-[rgb(var(--c)/0.14)] text-ink shadow-soft" : "text-ink/80 hover:bg-[rgb(var(--c)/0.09)] hover:text-ink")}>
+                        <span className={cn("chip h-8 w-8", on && "chip-solid")}><i.icon size={17} aria-hidden /></span>
                         {collapsed ? <span className="sr-only">{i.label}</span> : i.label}
                       </Link>
                     );
@@ -136,7 +136,7 @@ export function Nav({ role }: { role: "teacher" | "student" }) {
               <li key={i.href} className="flex-1">
                 <Link href={i.href} aria-current={on ? "page" : undefined}
                   className={cn("flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors", on ? "text-brand" : "text-muted")}>
-                  <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", on && "bg-brand/15")}><i.icon size={20} aria-hidden /></span>
+                  <span className={cn("hue-brand grid h-8 w-14 place-items-center rounded-full transition-all", on && "chip-solid")}><i.icon size={20} aria-hidden /></span>
                   {i.label.split(" ")[0]}
                 </Link>
               </li>
@@ -145,7 +145,7 @@ export function Nav({ role }: { role: "teacher" | "student" }) {
           <li className="flex-1">
             <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" aria-expanded={more}
               className={cn("flex min-h-[58px] w-full flex-col items-center justify-center gap-1 text-[11px] font-medium", moreActive ? "text-brand" : "text-muted")}>
-              <span className={cn("grid h-7 w-12 place-items-center rounded-full", moreActive && "bg-brand/15")}><MoreHorizontal size={20} aria-hidden /></span>
+              <span className={cn("hue-brand grid h-8 w-14 place-items-center rounded-full", moreActive && "chip-solid")}><MoreHorizontal size={20} aria-hidden /></span>
               More
             </button>
           </li>
@@ -162,12 +162,12 @@ export function Nav({ role }: { role: "teacher" | "student" }) {
               <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setMore(false)} aria-label="Close"><X size={18} /></button>
             </div>
             {restGroups.map((g) => (
-              <div key={g.title} className="mb-3">
+              <div key={g.title} className={cn("mb-3", HUES[restGroups.indexOf(g) % HUES.length])}>
                 <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</div>
                 <div className="grid grid-cols-2 gap-2">
                   {g.items.map((i) => (
-                    <Link key={i.href} href={i.href} className={cn("flex min-h-[48px] items-center gap-3 rounded-xl border px-3 text-sm font-medium", isActive(path, i, root) ? "border-brand bg-brand/10 text-brand" : "border-line bg-surface")}>
-                      <i.icon size={18} aria-hidden />
+                    <Link key={i.href} href={i.href} className={cn("flex min-h-[52px] items-center gap-3 rounded-2xl border px-2.5 text-sm font-semibold", isActive(path, i, root) ? "border-[rgb(var(--c)/0.5)] bg-[rgb(var(--c)/0.14)]" : "border-line bg-surface/70")}>
+                      <span className={cn("chip h-9 w-9", isActive(path, i, root) && "chip-solid")}><i.icon size={18} aria-hidden /></span>
                       {i.label}
                     </Link>
                   ))}

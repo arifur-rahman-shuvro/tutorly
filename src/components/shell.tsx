@@ -20,6 +20,7 @@ export async function Shell({
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="no-print sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:shadow">Skip to content</a>
       <header className="no-print glass-strong sticky top-0 z-30 border-x-0 border-t-0">
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-brand/0 via-accent/60 to-pink/0" aria-hidden />
         <div className="flex h-14 items-center gap-3 px-3 sm:px-5">
           <Link href={base} className="flex items-center gap-2" aria-label="Tutorly home">
             <Logo />

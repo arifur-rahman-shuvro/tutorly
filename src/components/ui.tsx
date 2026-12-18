@@ -54,8 +54,8 @@ export function Flash({ ok, err }: { ok?: string; err?: string }) {
 
 export function Empty({ title, hint, action, icon: Icon = Inbox }: { title: string; hint?: string; action?: ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
-      <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand"><Icon size={22} aria-hidden /></span>
+    <div className="rounded-3xl border border-dashed border-brand/30 bg-[rgb(var(--glass)/0.5)] px-4 py-12 backdrop-blur-xl text-center">
+      <span className="chip chip-solid hue-brand mx-auto mb-3 h-14 w-14 !rounded-2xl"><Icon size={24} aria-hidden /></span>
       <p className="font-semibold">{title}</p>
       {hint ? <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{hint}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}
@@ -63,15 +63,16 @@ export function Empty({ title, hint, action, icon: Icon = Inbox }: { title: stri
   );
 }
 
-export function Stat({ label, value, href, tone, icon: Icon, note }: { label: string; value: ReactNode; href?: string; tone?: "warn" | "good" | "bad"; icon?: LucideIcon; note?: ReactNode }) {
-  const toneCls = tone === "warn" ? "bg-warn/10 text-warn" : tone === "good" ? "bg-good/10 text-good" : tone === "bad" ? "bg-bad/10 text-bad" : "bg-brand/10 text-brand";
+export function Stat({ label, value, href, tone, icon: Icon, note, hue }: { hue?: "brand" | "accent" | "pink" | "amber" | "sky"; label: string; value: ReactNode; href?: string; tone?: "warn" | "good" | "bad"; icon?: LucideIcon; note?: ReactNode }) {
+  const h = tone === "warn" ? "hue-amber" : tone === "good" ? "hue-good" : tone === "bad" ? "hue-bad" : `hue-${hue ?? "brand"}`;
   const body = (
-    <div className={cn("card h-full", href && "card-hover")}>
+    <div className={cn("card h-full overflow-hidden", h, href && "card-hover")}>
+      <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-[rgb(var(--c)/0.22)] blur-2xl" aria-hidden />
       <div className="flex items-start justify-between gap-2">
-        <div className="text-xs font-medium text-muted">{label}</div>
-        {Icon ? <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-xl", toneCls)}><Icon size={16} aria-hidden /></span> : null}
+        <div className="relative text-xs font-semibold text-muted">{label}</div>
+        {Icon ? <span className="chip chip-solid relative h-9 w-9"><Icon size={17} aria-hidden /></span> : null}
       </div>
-      <div className={cn("mt-2 text-3xl font-semibold tabular-nums tracking-tight", tone === "warn" && "text-warn", tone === "good" && "text-good", tone === "bad" && "text-bad")}>{value}</div>
+      <div className={cn("relative mt-2 text-3xl font-bold tabular-nums tracking-tight", tone === "warn" && "text-warn", tone === "good" && "text-good", tone === "bad" && "text-bad")}>{value}</div>
       {note ? <div className="mt-1 text-xs text-muted">{note}</div> : null}
     </div>
   );
@@ -92,7 +93,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   return (
     <section className="mb-7">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight sm:text-lg">{title}</h2>
+        <h2 className="flex items-center gap-2.5 text-base font-bold tracking-tight sm:text-lg"><span className="h-5 w-1.5 rounded-full bg-gradient-to-b from-brand to-accent" aria-hidden />{title}</h2>
         {action}
       </div>
       {children}
