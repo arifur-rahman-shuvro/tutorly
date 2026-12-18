@@ -1,9 +1,10 @@
 /**
  * The AI prompt builder, ported from Learivo (src/modules/question-bank/domain/promptBuilder.ts) so that
- * Tutorly writes questions exactly the way Learivo does. Only the question types Tutorly can store
- * (single best answer / single choice) are offered; everything else is the same text.
+ * Tutorly builds its prompt exactly the way Learivo does (same form, same sections, same rules).
+ * Only the question TYPES and the JSON STRUCTURE are Tutorly's own: single-answer questions and
+ * multi-statement (বহুপদী) questions, written as {"questions": [{ question, statements, options, answer, ... }]}.
  */
-export type QuestionType = "sba" | "single_choice" | "multi_select" | "true_false" | "fill_blank";
+export type QuestionType = "single" | "multi_statement";
 
 /** What the student fills in to get a ready-to-paste prompt for an AI chat. */
 export interface PromptSpec {
@@ -70,15 +71,15 @@ export const DEFAULT_SPEC: PromptSpec = {
   questionLanguage: "English",
   explanationLanguage: "English",
   level: "",
-  optionCount: 5,
+  optionCount: 4,
   style: "exam",
   extra: "",
   material: "",
 };
 
 export const PROMPT_TYPES: { id: QuestionType; label: string }[] = [
-  { id: "sba", label: "Single best answer (SBA)" },
-  { id: "single_choice", label: "Single choice" },
+  { id: "single", label: "Single answer (normal MCQ)" },
+  { id: "multi_statement", label: "Multi-statement (বহুপদী সমাপ্তিসূচক)" },
 ];
 
 /** Most questions per reply; long answers get cut off by chat tools. */
@@ -146,91 +147,73 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 const tagList = (s: string) =>
   [...new Set(s.split(/[,;]/).map(clean).filter(Boolean))].slice(0, 20);
 
-/** The lines that describe the shared details every question must carry. */
+/** Details about the questions. They steer what the AI writes; Tutorly's JSON has no field for them, so they are not copied into it. */
 function context(spec: PromptSpec): string[] {
   const rows: [string, string][] = [
-    ["subject", clean(spec.subject)],
-    ["chapter", clean(spec.chapter)],
-    ["topic", clean(spec.topic)],
-    ["subtopic", clean(spec.subtopic)],
-    ["institution", clean(spec.institution)],
-    ["exam_name", clean(spec.examName)],
-    ["exam_year", clean(spec.examYear)],
-    ["source", clean(spec.source)],
+    ["Subject", clean(spec.subject)],
+    ["Chapter", clean(spec.chapter)],
+    ["Topic", clean(spec.topic)],
+    ["Subtopic", clean(spec.subtopic)],
+    ["Institution", clean(spec.institution)],
+    ["Exam name", clean(spec.examName)],
+    ["Exam year", clean(spec.examYear)],
+    ["Source", clean(spec.source)],
   ];
-  const out = rows.filter(([, v]) => v !== "").map(([k, v]) => `- "${k}": ${JSON.stringify(v)}`);
+  const out = rows.filter(([, v]) => v !== "").map(([k, v]) => `- ${k}: ${JSON.stringify(v)}`);
   const tags = tagList(spec.tags);
-  out.push(
-    tags.length > 0
-      ? `- "tags": ${JSON.stringify(tags)} (use exactly these tags and add no others)`
-      : '- "tags": [] (I gave no tags: write an empty list and never invent tags)',
-  );
-  if (spec.difficulty !== "mixed") out.push(`- "difficulty": ${spec.difficulty}`);
+  if (tags.length > 0) out.push(`- Focus areas: ${tags.join(", ")}`);
   return out;
 }
 
+const isBangla = (spec: PromptSpec) => /bangla|bengali|বাংলা/i.test(`${spec.questionLanguage} ${spec.explanationLanguage}`);
+const allowedTypes = (spec: PromptSpec): QuestionType[] => (spec.types.length > 0 ? spec.types : PROMPT_TYPES.map((t) => t.id));
+
 function example(spec: PromptSpec): string {
-  const shared: Record<string, unknown> = {};
-  if (clean(spec.subject)) shared.subject = clean(spec.subject);
-  if (clean(spec.chapter)) shared.chapter = clean(spec.chapter);
-  if (clean(spec.topic)) shared.topic = clean(spec.topic);
-  if (clean(spec.subtopic)) shared.subtopic = clean(spec.subtopic);
-  if (clean(spec.institution)) shared.institution = clean(spec.institution);
-  if (clean(spec.examName)) shared.exam_name = clean(spec.examName);
-  if (clean(spec.examYear)) shared.exam_year = Number(clean(spec.examYear)) || clean(spec.examYear);
-  if (clean(spec.source)) shared.source = clean(spec.source);
-  const tags = tagList(spec.tags);
-  const diff = spec.difficulty === "mixed" ? 3 : spec.difficulty;
-  const opts = (keys: boolean[]) =>
-    keys.map((correct, i) => ({ text: `Option ${String.fromCharCode(65 + i)}`, correct }));
-  const sba = {
-    type: "sba",
-    stem: "Question text",
-    options: opts(
-      Array.from({ length: spec.optionCount === "auto" ? 4 : spec.optionCount }, (_, i) => i === 1),
-    ),
+  const types = allowedTypes(spec);
+  const n = spec.optionCount === "auto" ? 4 : spec.optionCount;
+  const bn = isBangla(spec);
+  const letters = bn ? ["ক", "খ", "গ", "ঘ", "ঙ", "চ", "ছ", "জ"] : ["A", "B", "C", "D", "E", "F", "G", "H"];
+  const base = {
+    question: "Question text",
+    options: Array.from({ length: n }, (_, i) => `option ${i + 1}`),
+    answer: letters[1],
+    label_style: bn ? "bn" : "en",
+    marks: 1,
     ...(spec.explanation === "none" ? {} : { explanation: "Why the answer is right" }),
-    difficulty: diff,
-    ...shared,
-    tags,
   };
-  return JSON.stringify([sba], null, 2);
+  const list: object[] = [];
+  if (types.includes("single")) list.push(base);
+  if (types.includes("multi_statement")) {
+    list.push({
+      question: "Question text",
+      statements: ["first statement", "second statement", "third statement"],
+      options: ["i ও ii", "i ও iii", "ii ও iii", "i, ii ও iii"],
+      answer: letters[3],
+      label_style: bn ? "bn" : "en",
+      marks: 1,
+      ...(spec.explanation === "none" ? {} : { explanation: "Why the answer is right" }),
+    });
+  }
+  return JSON.stringify({ questions: list }, null, 2);
 }
 
 function optionRule(spec: PromptSpec): string {
   return spec.optionCount === "auto"
-    ? "between 2 and 5 options (4 or 5 is usual)"
+    ? "between 2 and 8 options (4 is usual)"
     : `EXACTLY ${spec.optionCount} options`;
 }
 
 function typeRules(spec: PromptSpec): string[] {
-  const allowed = spec.types.length > 0 ? spec.types : PROMPT_TYPES.map((t) => t.id);
-  const lines = [`"type" must be one of: ${allowed.join(", ")}.`];
-  if (spec.types.length === 0 || allowed.length > 1) {
-    lines.push("Use a sensible mix of these types.");
-  }
-  const opt = allowed.filter((t) => t !== "fill_blank");
-  if (opt.length > 0) {
+  const allowed = allowedTypes(spec);
+  const lines: string[] = [];
+  if (allowed.length > 1) lines.push("Use a sensible mix of single-answer questions and multi-statement questions.");
+  else lines.push(allowed[0] === "single" ? "Write only single-answer questions (no statements)." : 'Write only multi-statement questions (every question has "statements").');
+  lines.push(`Every question has ${optionRule(spec)} in "options": plain texts without "A)" or "ক." prefixes.`);
+  lines.push('"answer" is the LETTER of the one correct option: A B C D (E F G H if more options) when "label_style" is "en", or ক খ গ ঘ (ঙ চ ছ জ) when "label_style" is "bn". Every question has exactly ONE correct option.');
+  lines.push('"label_style": "bn" for Bangla-medium questions that use ক খ গ ঘ, otherwise "en". "marks" is 1 unless I say otherwise.');
+  if (allowed.includes("multi_statement")) {
     lines.push(
-      `Every ${opt.join(", ")} question has ${optionRule(spec)}, each with "text" and "correct" (true or false).`,
-    );
-  }
-  if (allowed.includes("sba") || allowed.includes("single_choice")) {
-    lines.push('sba and single_choice: exactly ONE option has "correct": true.');
-  }
-  if (allowed.includes("multi_select")) {
-    lines.push(
-      "multi_select: one or more options are correct (usually 2 or 3). Never mark every option correct.",
-    );
-  }
-  if (allowed.includes("true_false")) {
-    lines.push(
-      'true_false: "stem" is a short lead-in (for example "Heart has-") and the options are statements. Set "correct": true for each statement that is TRUE and false for each that is FALSE. Mix true and false statements.',
-    );
-  }
-  if (allowed.includes("fill_blank")) {
-    lines.push(
-      'fill_blank: write {{1}}, {{2}} in the stem where the blanks go and give "blanks": [["answer for 1", "other accepted spelling"], ["answer for 2"]]. No "options".',
+      'multi-statement (বহুপদী সমাপ্তিসূচক): a "question" stem, then 2 to 8 "statements" (i, ii, iii, ...), and "options" that are combinations of the statements, for example "i ও ii", "i ও iii", "ii ও iii", "i, ii ও iii". Exactly one combination is correct. A multi-statement question normally has 4 combination options, whatever the option count above says. Do not write "i." or "ii." inside the statements; the app adds them. Leave "statements" out of single-answer questions.',
     );
   }
   return lines;
@@ -268,7 +251,7 @@ function styleRules(spec: PromptSpec): string[] {
     "  * Exams that are almost entirely clinical vignettes (for example UKMLA AKT and PLAB 1: single best answer, age, sex, presentation, findings, then the most likely diagnosis, the next best step or the best management, guided by current UK guidance such as NICE; USMLE Step 1 and Step 2 CK; MRCP Part 1): make nearly every question a vignette of that kind.",
     '  * Exams that are mostly direct (for example Bangladesh MBBS professional exams in the basic science years: short stems, true/false items with several statements, single best answer): make about 60 to 70 percent direct questions such as "The nerve supply of ... is", "Drug of choice for ...", "Investigation of choice in ...", "Characteristic feature of ...", "Normal value of ..."; about 20 to 30 percent short application with one or two lines of data; and at most 10 percent full cases (almost none in anatomy, physiology or biochemistry).',
     "  * Mixed exams (for example final professional, NEET-PG, INI-CET, FCPS part 1): roughly half direct or short-application and half clinical cases, leaning clinical for clinical subjects.",
-    "  * Use the question formats that exam really uses, within the allowed types: for example UKMLA AKT and PLAB 1 are single best answer only, so use sba and no other type; Bangladesh MBBS papers use true/false items with several statements as well as single best answer. This overrides the general advice to mix types.",
+    "  * Use the question formats that exam really uses, within the allowed types (single answer and multi-statement): for example UKMLA AKT and PLAB 1 are single best answer only, so use single-answer questions and no multi-statement ones; Bangladesh MBBS papers use items with several statements as well as single best answer. This overrides the general advice to mix types.",
     "  * If you are not sure what the exam is like, use a balanced mix and add one line after the code block starting with NOTE: saying what you assumed. Do not guess a style silently.",
     "  * Set the depth to the exam level: a first-year paper tests core facts and mechanisms, a final or licensing paper tests integration, management and judgement. Never write below or above that level, except as the difficulty rule below says.",
     '  * Vary the wording: do not start more than two questions in a row the same way. "All of the following are true EXCEPT" and "Which of the following is NOT ..." are normal exam wording; use them for at most one question in six, with NOT or EXCEPT in capitals.',
@@ -293,24 +276,16 @@ function qualityRules(spec: PromptSpec): string[] {
   if (spec.difficulty === "mixed") {
     rules.push(
       spec.style === "exam"
-        ? "- Difficulty mix: most questions (about 65%) at the normal difficulty of the real exam at this level, about 15% easier openers, and about 20% clearly harder than that: the kind that separate the top candidates (several steps of reasoning, close distractors, an unusual presentation of a common topic), never obscure trivia. Rate each question 1 to 5 relative to this exam level, where 3 is the exam's normal level."
+        ? "- Difficulty mix: most questions (about 65%) at the normal difficulty of the real exam at this level, about 15% easier openers, and about 20% clearly harder than that: the kind that separate the top candidates (several steps of reasoning, close distractors, an unusual presentation of a common topic), never obscure trivia."
         : "- Difficulty mix: about 20% easy (1 to 2), 50% medium (3), 30% hard (4 to 5). Hard means needs reasoning or several steps, not obscure trivia.",
     );
   }
-  const uses = (t: QuestionType) => (spec.types.length === 0 ? PROMPT_TYPES.some((p) => p.id === t) : spec.types.includes(t));
-  if (uses("true_false")) {
-    rules.push(
-      '- True/false: every statement must be clearly true or clearly false on its own, with no "depends". Mix true and false statements; do not make them all the same.',
-    );
+  if (spec.difficulty !== "mixed") {
+    rules.push(`- Difficulty: write every question at level ${spec.difficulty} on a scale of 1 (easy) to 5 (hard) for this exam level. Hard means needs reasoning or several steps, not obscure trivia.`);
   }
-  if (uses("multi_select")) {
+  if (allowedTypes(spec).includes("multi_statement")) {
     rules.push(
-      "- Multiple answer: judge each option separately; each must be clearly correct or clearly wrong.",
-    );
-  }
-  if (uses("fill_blank")) {
-    rules.push(
-      "- Fill in the blank: blank out a key term or value, not a trivial word. Each blank has a short answer (one to three words) and list common accepted spellings.",
+      "- Multi-statement: each statement must be clearly true or clearly false on its own, with no \"depends\". Make the combinations plausible: every option mixes statements a half-prepared student might confuse. Vary which combination is correct.",
     );
   }
   if (spec.explanation !== "none") {
@@ -318,7 +293,7 @@ function qualityRules(spec: PromptSpec): string[] {
       "- The explanation must agree with the marked answer and teach the point; never write an explanation that supports a different option.",
     );
   }
-  if (/bangla|bengali|বাংলা/i.test(`${spec.questionLanguage} ${spec.explanationLanguage}`)) {
+  if (isBangla(spec)) {
     rules.push(
       "- Write natural, exam-style Bangla. Keep standard technical terms in English where students normally use the English term.",
     );
@@ -390,25 +365,23 @@ export function buildPrompt(spec: PromptSpec): string {
 
   const ctx = context(spec);
   if (ctx.length > 0) {
-    lines.push("", "Put these exact values on EVERY question:", ...ctx);
+    lines.push("", "ABOUT THESE QUESTIONS (use this to choose the content; do not add it to the JSON):", ...ctx);
   }
 
   lines.push("", "RULES", `- ${languageLine(spec)}`, ...typeRules(spec).map((r) => `- ${r}`));
   lines.push(`- ${explanationRule(spec)}`);
-  if (spec.difficulty === "mixed") {
-    lines.push('- Give each question a "difficulty" from 1 (easy) to 5 (hard).');
-  }
 
   if (spec.mode === "create") {
     lines.push(...qualityRules(spec));
   } else {
     lines.push(
-      "- If the source shows the answer key, use it. If it does not, work out the most likely answer yourself and list its question number in a NOTE line after the code block (NOTE: answer worked out by me for questions 3, 7), because you must not add tags.",
+      "- If the source shows the answer key, use it. If it does not, work out the most likely answer yourself and list its question number in a NOTE line after the code block (NOTE: answer worked out by me for questions 3, 7), because the JSON has no field for that.",
       spec.optionCount === "auto"
-        ? "- Keep the number of options the source has (2 to 5). Do not add or remove options."
+        ? "- Keep the number of options the source has (2 to 8). Do not add or remove options."
         : `- If a question has fewer than ${spec.optionCount} options, add plausible options to reach exactly ${spec.optionCount} and list its question number in the NOTE line (options added). If it has more, keep the correct option(s) and the ${spec.optionCount} most plausible in total, and list its question number in the NOTE line (options removed).`,
       '- My app cannot store pictures. If a question depends on a picture, diagram or graph, describe what it shows in words inside the question, starting with "[Picture: " and ending with "]".',
-      "- True/false is several statements under one lead-in. If the source has single statements, group related ones under a short lead-in.",
+      "- Questions with statements i, ii, iii and combination options are multi-statement questions: put the statements in \"statements\" and the combinations in \"options\".",
+      "- Keep Bangla text in Bangla, copied exactly.",
     );
   }
   if (clean(spec.extra)) lines.push(`- Also: ${clean(spec.extra)}`);
@@ -431,8 +404,8 @@ export function buildPrompt(spec: PromptSpec): string {
     "",
     "OUTPUT",
     auto
-      ? "Reply with the PLAN (first reply only), then one list of question objects in a single code block, in exactly this shape:"
-      : "Reply with JSON only: one list of question objects in a single code block, in exactly this shape:",
+      ? "Reply with the PLAN (first reply only), then ONE JSON object in a single code block, in exactly this shape:"
+      : "Reply with JSON only: ONE JSON object with a \"questions\" list, in a single code block, in exactly this shape:",
     example(spec),
     "",
     ...(auto
@@ -442,7 +415,7 @@ export function buildPrompt(spec: PromptSpec): string {
         : [
             `Put at most ${BATCH_SIZE} questions in one reply. If there are more, stop after ${BATCH_SIZE} and I will say "continue".`,
           ]),
-    'TAGS: use only the tags I listed above, exactly as written. Never add, invent or suggest any other tag (no topic tags, no difficulty tags, no "ai" tags). If I listed none, "tags" is an empty list.',
+    "Use only the fields shown in the shape above. No LaTeX: write maths in plain text or Unicode (x², √, ½, π, ×, ÷). If a question needs a diagram or picture and cannot be described in words, skip it and say so in a NOTE line after the code block.",
     "Do not add any text inside the JSON. If you skipped or could not read something, add one line starting with NOTE: after the code block.",
   );
   return lines.join("\n");

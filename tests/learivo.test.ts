@@ -51,9 +51,28 @@ test("unsupported types and wrong key counts are reported", () => {
   assert.match(none.errors[0], /no option/);
 });
 
-test("the AI prompt only offers types Tutorly can store", () => {
+test("the AI prompt asks for Tutorly's own JSON structure and types", () => {
   const p = buildPrompt({ ...DEFAULT_SPEC, subject: "Physics", count: 10 });
-  assert.match(p, /"type" must be one of: sba, single_choice/);
-  assert.doesNotMatch(p, /fill_blank|true_false|multi_select/);
+  assert.match(p, /"questions"/);
+  assert.match(p, /"answer": "B"/);
+  assert.match(p, /"statements"/);
+  assert.doesNotMatch(p, /"stem"|sba|true_false|fill_blank|multi_select|"tags"/);
   assert.match(p, /Physics/);
+});
+
+test("Bangla prompt uses ক খ গ ঘ and the example parses with Tutorly's importer", () => {
+  const p = buildPrompt({ ...DEFAULT_SPEC, questionLanguage: "Bangla", explanationLanguage: "Bangla", optionCount: 4 });
+  const block = p.slice(p.indexOf('{\n  "questions"'));
+  const json = block.slice(0, block.lastIndexOf("}") + 1);
+  const r = parseJsonQuestions(json);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.questions.length, 2);
+  assert.equal(r.questions[0].labelStyle, "bn");
+  assert.equal(r.questions[1].statements.length, 3);
+});
+
+test("single-only prompt leaves statements out", () => {
+  const p = buildPrompt({ ...DEFAULT_SPEC, types: ["single"] });
+  assert.match(p, /Write only single-answer questions/);
+  assert.doesNotMatch(p, /বহুপদী সমাপ্তিসূচক\): a "question" stem/);
 });

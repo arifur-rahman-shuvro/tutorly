@@ -78,7 +78,7 @@ export function PromptMaker() {
         <Text id="pm-inst" label="Institution" value={spec.institution} onChange={(v) => set("institution", v)} />
         <Text id="pm-year" label="Exam year" value={spec.examYear} onChange={(v) => set("examYear", v)} placeholder="2024" />
         <Text id="pm-source" label="Source" value={spec.source} onChange={(v) => set("source", v)} placeholder="Book or past paper" />
-        <Text id="pm-tags" label="Tags (comma separated)" value={spec.tags} onChange={(v) => set("tags", v)} placeholder="high-yield, board" />
+        <Text id="pm-tags" label="Focus areas (comma separated)" value={spec.tags} onChange={(v) => set("tags", v)} placeholder="numericals, board questions" />
         <Text id="pm-level" label="Level" value={spec.level} onChange={(v) => set("level", v)} placeholder="Class 10, HSC 1st year" />
       </div>
 
