@@ -1,9 +1,15 @@
+import { Skeleton } from "@/components/ui";
+
 export default function Loading() {
   return (
-    <div className="space-y-3 py-6" role="status" aria-label="Loading">
-      <div className="h-7 w-48 animate-pulse rounded-lg bg-black/10 dark:bg-white/10" />
-      <div className="h-24 animate-pulse rounded-2xl bg-black/5 dark:bg-white/5" />
-      <div className="h-24 animate-pulse rounded-2xl bg-black/5 dark:bg-white/5" />
+    <div className="space-y-5 py-2" role="status" aria-label="Loading">
+      <Skeleton className="h-28 rounded-3xl" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
+      </div>
+      <Skeleton className="h-40 rounded-2xl" />
+      <Skeleton className="h-40 rounded-2xl" />
+      <span className="sr-only">Loading…</span>
     </div>
   );
 }

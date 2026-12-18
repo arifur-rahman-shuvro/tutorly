@@ -1,16 +1,36 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export type Crumb = { label: string; href?: string };
+
+export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-semibold sm:text-[1.7rem]">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
+    <nav aria-label="Breadcrumb" className="mb-2 text-xs text-muted">
+      <ol className="flex flex-wrap items-center gap-1">
+        {items.map((c, i) => (
+          <li key={i} className="flex items-center gap-1">
+            {i > 0 ? <ChevronRight size={12} aria-hidden /> : null}
+            {c.href ? <Link href={c.href} className="hover:text-ink hover:underline">{c.label}</Link> : <span aria-current="page" className="text-ink">{c.label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+export function PageHeader({ title, subtitle, actions, crumbs }: { title: string; subtitle?: ReactNode; actions?: ReactNode; crumbs?: Crumb[] }) {
+  return (
+    <div className="mb-6">
+      {crumbs?.length ? <Breadcrumbs items={crumbs} /> : null}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[1.65rem] font-semibold leading-tight sm:text-3xl">{title}</h1>
+          {subtitle ? <p className="mt-1.5 max-w-2xl text-sm text-muted">{subtitle}</p> : null}
+        </div>
+        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
@@ -32,24 +52,30 @@ export function Flash({ ok, err }: { ok?: string; err?: string }) {
   );
 }
 
-export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+export function Empty({ title, hint, action, icon: Icon = Inbox }: { title: string; hint?: string; action?: ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center">
-      <p className="font-medium">{title}</p>
+    <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
+      <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand"><Icon size={22} aria-hidden /></span>
+      <p className="font-semibold">{title}</p>
       {hint ? <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{hint}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
 }
 
-export function Stat({ label, value, href, tone }: { label: string; value: ReactNode; href?: string; tone?: "warn" | "good" }) {
+export function Stat({ label, value, href, tone, icon: Icon, note }: { label: string; value: ReactNode; href?: string; tone?: "warn" | "good" | "bad"; icon?: LucideIcon; note?: ReactNode }) {
+  const toneCls = tone === "warn" ? "bg-warn/10 text-warn" : tone === "good" ? "bg-good/10 text-good" : tone === "bad" ? "bg-bad/10 text-bad" : "bg-brand/10 text-brand";
   const body = (
-    <div className={cn("card h-full transition-colors", href && "hover:bg-sunken")}>
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className={cn("mt-1 font-serif text-3xl font-semibold", tone === "warn" && "text-warn", tone === "good" && "text-good")}>{value}</div>
+    <div className={cn("card h-full", href && "card-hover")}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-xs font-medium text-muted">{label}</div>
+        {Icon ? <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-xl", toneCls)}><Icon size={16} aria-hidden /></span> : null}
+      </div>
+      <div className={cn("mt-2 text-3xl font-semibold tabular-nums tracking-tight", tone === "warn" && "text-warn", tone === "good" && "text-good", tone === "bad" && "text-bad")}>{value}</div>
+      {note ? <div className="mt-1 text-xs text-muted">{note}</div> : null}
     </div>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? <Link href={href} className="block h-full rounded-2xl">{body}</Link> : body;
 }
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
@@ -64,9 +90,9 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mb-6">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{title}</h2>
+    <section className="mb-7">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-tight sm:text-lg">{title}</h2>
         {action}
       </div>
       {children}
@@ -87,7 +113,7 @@ export function StatusBadge({ status }: { status: string }) {
 export function Avatar({ name }: { name: string }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/15 text-sm font-semibold text-brand" aria-hidden>
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand/25 to-accent/20 text-sm font-semibold text-brand" aria-hidden>
       {initials || "?"}
     </span>
   );
@@ -111,5 +137,54 @@ export function ProgressBar({ value, tone }: { value: number; tone?: "good" | "w
     <div className="h-2 w-full overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       <div className={cn("h-full rounded-full bg-brand", tone === "good" && "bg-good", tone === "warn" && "bg-warn", tone === "bad" && "bg-bad")} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
+  );
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("skeleton h-4 w-full", className)} aria-hidden />;
+}
+
+/** Pagination as plain links so it works without JS. `hrefFor(page)` builds the URL. */
+export function Pagination({ page, pages, hrefFor }: { page: number; pages: number; hrefFor: (p: number) => string }) {
+  if (pages <= 1) return null;
+  return (
+    <nav aria-label="Pagination" className="mt-4 flex items-center justify-center gap-2 text-sm">
+      {page > 1 ? <Link className="btn btn-sm" href={hrefFor(page - 1)}><ChevronLeft size={14} aria-hidden /> Prev</Link> : <span className="btn btn-sm" aria-disabled="true"><ChevronLeft size={14} aria-hidden /> Prev</span>}
+      <span className="text-muted">Page {page} of {pages}</span>
+      {page < pages ? <Link className="btn btn-sm" href={hrefFor(page + 1)}>Next <ChevronRight size={14} aria-hidden /></Link> : <span className="btn btn-sm" aria-disabled="true">Next <ChevronRight size={14} aria-hidden /></span>}
+    </nav>
+  );
+}
+
+/** Small bar chart over real values. Pure SVG-free CSS bars; labels come from the caller. */
+export function MiniBars({ data, label, format }: { data: { label: string; value: number; tone?: "good" | "warn" | "bad" }[]; label: string; format?: (n: number) => string }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <ul className="space-y-2.5" aria-label={label}>
+      {data.map((d) => (
+        <li key={d.label} className="text-sm">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate">{d.label}</span>
+            <span className="shrink-0 font-medium tabular-nums">{format ? format(d.value) : d.value}</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-sunken">
+            <div className={cn("h-full rounded-full bg-brand", d.tone === "good" && "bg-good", d.tone === "warn" && "bg-warn", d.tone === "bad" && "bg-bad")} style={{ width: `${(d.value / max) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Ring gauge for a 0-100 value. */
+export function Ring({ value, label, size = 88 }: { value: number; label: string; size?: number }) {
+  const v = Math.max(0, Math.min(100, value));
+  const r = 36, c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox="0 0 88 88" role="img" aria-label={`${label}: ${Math.round(v)}%`} className="shrink-0">
+      <circle cx="44" cy="44" r={r} fill="none" stroke="rgb(var(--sunken))" strokeWidth="9" />
+      <circle cx="44" cy="44" r={r} fill="none" stroke="rgb(var(--brand))" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 44 44)" />
+      <text x="44" y="49" textAnchor="middle" className="fill-ink text-[17px] font-semibold">{Math.round(v)}%</text>
+    </svg>
   );
 }

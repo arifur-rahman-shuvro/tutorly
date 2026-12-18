@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, BookPlus, CalendarCheck, ClipboardPlus, FilePlus2, Megaphone, UserPlus, UsersRound } from "lucide-react";
+import { ArrowRight, BookPlus, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserCheck, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
-import { Empty, PageHeader, Section, Stat } from "@/components/ui";
+import { Empty, MiniBars, PageHeader, Ring, Section, Stat } from "@/components/ui";
 import { fmtDateTime, timeAgo } from "@/lib/time";
 import { fmtMarks, taka } from "@/lib/utils";
 import { totalsByVersion } from "@/lib/data";
@@ -45,11 +45,54 @@ export default async function TeacherToday() {
   const owing = ((dueRows ?? []) as any[]).filter((d) => Number(d.outstanding) > 0);
   const owedTotal = owing.reduce((n, d) => n + Number(d.outstanding), 0);
 
+  const today = todayDhaka();
+  const monthStart = today.slice(0, 7) + "-01";
+  const since = new Date(Date.now() - 30 * 86400000 + 6 * 3600000).toISOString().slice(0, 10);
+  const [{ data: monthPay }, { count: attTotal }, { count: attOk }] = await Promise.all([
+    supabase.from("payments").select("amount").is("voided_at", null).gte("paid_on", monthStart),
+    supabase.from("attendance").select("id, lecture_sessions!inner(lecture_date)", { count: "exact", head: true }).gte("lecture_sessions.lecture_date", since),
+    supabase.from("attendance").select("id, lecture_sessions!inner(lecture_date)", { count: "exact", head: true }).in("status", ["present", "late"]).gte("lecture_sessions.lecture_date", since),
+  ]);
+  const collected = (monthPay ?? []).reduce((n, p: any) => n + Number(p.amount), 0);
+  const attPct = attTotal ? Math.round(((attOk ?? 0) / attTotal) * 100) : null;
+  const dateLabel = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
+
+  const topIds = [...owing].sort((a, b) => Number(b.outstanding) - Number(a.outstanding)).slice(0, 5);
+  const { data: topNames } = topIds.length
+    ? await supabase.from("profiles").select("id, full_name").in("id", topIds.map((d) => d.student_id))
+    : { data: [] as any[] };
+  const nameOf = new Map((topNames ?? []).map((p: any) => [p.id, p.full_name]));
+  const topDues = topIds.map((d) => ({ label: nameOf.get(d.student_id) ?? "Student", value: Number(d.outstanding), tone: "bad" as const }));
+
   const nothingToDo = !pendingProblems && !pendingHw && closing.length === 0;
 
   return (
     <>
-      <PageHeader title={`Hello, ${profile.full_name.split(" ")[0]}`} subtitle="Here is what needs you today." />
+      <div className="glass relative mb-7 overflow-hidden rounded-3xl p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-brand/20 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-accent/15 blur-3xl" aria-hidden />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-muted">{dateLabel}</p>
+            <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">Hello, {profile.full_name.split(" ")[0]}</h1>
+            <p className="mt-1 text-sm text-muted">
+              {(todays ?? []).length > 0 ? `${(todays ?? []).length} class${(todays ?? []).length === 1 ? "" : "es"} today` : "No classes today"}
+              {(pendingProblems || pendingHw) ? ` · ${(pendingProblems ?? 0) + (pendingHw ?? 0)} item${(pendingProblems ?? 0) + (pendingHw ?? 0) === 1 ? "" : "s"} waiting for you` : " · all caught up"}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 no-print">
+            <Link href="/teacher/calendar" className="btn btn-primary"><CalendarCheck size={16} aria-hidden /> Mark lecture</Link>
+            <Link href="/teacher/students/new" className="btn"><UserPlus size={16} aria-hidden /> Add student</Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="stagger mb-7 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat icon={Users} label="Active students" value={active} note={`${list.length} total · ${inactive} inactive`} href="/teacher/students?status=active" />
+        <Stat icon={Wallet} label="Collected this month" value={taka(collected)} tone="good" href="/teacher/fees" />
+        <Stat icon={Wallet} label="Outstanding fees" value={taka(owedTotal)} tone={owedTotal > 0 ? "bad" : undefined} note={`${owing.length} unpaid`} href="/teacher/fees" />
+        <Stat icon={UserCheck} label="Attendance, 30 days" value={attPct == null ? "—" : `${attPct}%`} note={attTotal ? `${attTotal} marks` : "No attendance yet"} href="/teacher/attendance" />
+      </div>
 
       <Section title="Today's classes">
         {(todays ?? []).length === 0 ? <div className="card text-sm text-muted">No classes on the calendar today.</div> : (
@@ -63,13 +106,6 @@ export default async function TeacherToday() {
           </ul>
         )}
       </Section>
-
-      {owing.length > 0 && (
-        <Link href="/teacher/fees" className="card mb-6 flex items-center justify-between gap-3 hover:bg-sunken">
-          <span className="text-sm"><b>{owing.length}</b> fee{owing.length === 1 ? "" : "s"} outstanding</span>
-          <span className="font-semibold text-red-600">{taka(owedTotal)}</span>
-        </Link>
-      )}
 
       <Section title="Needs your attention">
         {nothingToDo ? (
@@ -113,24 +149,54 @@ export default async function TeacherToday() {
         )}
       </Section>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-        <Stat label="Total students" value={list.length} href="/teacher/students" />
-        <Stat label="Active" value={active} href="/teacher/students?status=active" />
-        <Stat label="Inactive" value={inactive} href="/teacher/students?status=inactive" />
-        <Stat label="Groups" value={groups.count ?? 0} href="/teacher/groups" />
-        <Stat label="Ongoing exams" value={ongoing.length} href="/teacher/exams?state=ongoing" />
-        <Stat label="Upcoming exams" value={upcoming.length} href="/teacher/exams?state=upcoming" />
+      <div className="mb-7 grid gap-6 lg:grid-cols-3">
+        <div className="card lg:col-span-2">
+          <h2 className="mb-3 text-base font-semibold">At a glance</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat icon={GraduationCap} label="Ongoing exams" value={ongoing.length} href="/teacher/exams?state=ongoing" />
+            <Stat icon={CalendarDays} label="Upcoming exams" value={upcoming.length} href="/teacher/exams?state=upcoming" />
+            <Stat icon={UsersRound} label="Batches" value={groups.count ?? 0} href="/teacher/groups" />
+            <Stat icon={ClipboardCheck} label="To review" value={(pendingHw ?? 0) + (pendingProblems ?? 0)} tone={(pendingHw ?? 0) + (pendingProblems ?? 0) > 0 ? "warn" : undefined} />
+          </div>
+        </div>
+        <div className="card flex items-center gap-4">
+          {attPct == null ? <p className="text-sm text-muted">Attendance insights appear once you take attendance in a class.</p> : (
+            <>
+              <Ring value={attPct} label="Attendance in the last 30 days" />
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold">Attendance</h2>
+                <p className="text-sm text-muted">{attOk} of {attTotal} marks were present or late in the last 30 days.</p>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
+      {owing.length > 0 && (
+        <Section title="Top dues" action={<Link href="/teacher/fees" className="link text-sm">All fees</Link>}>
+          <div className="card">
+            <MiniBars label="Students with highest outstanding fees" data={topDues} format={taka} />
+          </div>
+        </Section>
+      )}
+
       <Section title="Quick actions">
-        <div className="flex flex-wrap gap-2">
-          <Link href="/teacher/students/new" className="btn"><UserPlus size={16} /> Add student</Link>
-          <Link href="/teacher/groups" className="btn"><UsersRound size={16} /> Create group</Link>
-          <Link href="/teacher/exams/new" className="btn"><FilePlus2 size={16} /> Create exam</Link>
-          <Link href="/teacher/library" className="btn"><BookPlus size={16} /> Add notes</Link>
-          <Link href="/teacher/notices" className="btn"><Megaphone size={16} /> Add notice</Link>
-          <Link href="/teacher/homework/new" className="btn"><ClipboardPlus size={16} /> Assign homework</Link>
-          <Link href="/teacher/calendar" className="btn"><CalendarCheck size={16} /> Mark lecture</Link>
+        <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { href: "/teacher/students/new", icon: UserPlus, label: "Add student" },
+            { href: "/teacher/groups", icon: UsersRound, label: "Create batch" },
+            { href: "/teacher/exams/new", icon: FilePlus2, label: "Create exam" },
+            { href: "/teacher/library", icon: BookPlus, label: "Add notes" },
+            { href: "/teacher/notices", icon: Megaphone, label: "Add notice" },
+            { href: "/teacher/homework/new", icon: ClipboardPlus, label: "Assign homework" },
+            { href: "/teacher/calendar", icon: CalendarCheck, label: "Mark lecture" },
+            { href: "/teacher/problems", icon: MessageCircleQuestion, label: "Problem Box" },
+          ].map((q) => (
+            <Link key={q.href + q.label} href={q.href} className="card card-hover flex items-center gap-3 !p-3.5 text-sm font-medium">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand"><q.icon size={18} aria-hidden /></span>
+              {q.label}
+            </Link>
+          ))}
         </div>
       </Section>
 

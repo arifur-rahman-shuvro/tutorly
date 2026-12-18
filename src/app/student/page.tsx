@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, MessageCirclePlus } from "lucide-react";
+import { ArrowRight, CalendarClock, ClipboardCheck, GraduationCap, MessageCirclePlus } from "lucide-react";
 import { requireStudent, type Row } from "@/lib/auth";
-import { Empty, PageHeader, Section, StatusBadge } from "@/components/ui";
+import { Empty, Section, Stat, StatusBadge } from "@/components/ui";
 import { examState, fmtDateTime, timeAgo } from "@/lib/time";
 import { fmtMarks } from "@/lib/utils";
 
@@ -31,7 +31,22 @@ export default async function StudentHome() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${profile.full_name.split(" ")[0]}`} actions={<Link href="/student/problems/new" className="btn btn-primary"><MessageCirclePlus size={16} /> Ask a question</Link>} />
+      <div className="glass relative mb-6 overflow-hidden rounded-3xl p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-brand/20 blur-3xl" aria-hidden />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold sm:text-3xl">Welcome, {profile.full_name.split(" ")[0]}</h1>
+            <p className="mt-1 text-sm text-muted">Your exams, homework and notes in one place.</p>
+          </div>
+          <Link href="/student/problems/new" className="btn btn-primary no-print"><MessageCirclePlus size={16} aria-hidden /> Ask a question</Link>
+        </div>
+      </div>
+
+      <div className="stagger mb-7 grid grid-cols-3 gap-3">
+        <Stat icon={GraduationCap} label="Open exams" value={available.length} href="/student/exams" />
+        <Stat icon={ClipboardCheck} label="Homework due" value={pendingHw.length} tone={pendingHw.length ? "warn" : undefined} href="/student/homework" />
+        <Stat icon={CalendarClock} label="Upcoming exams" value={upcoming.length} />
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Available exams" action={<Link href="/student/exams" className="link text-sm">All exams</Link>}>

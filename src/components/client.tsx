@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { Moon, Sun, Loader2 } from "lucide-react";
+import { AlertTriangle, Moon, Sun, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function SubmitButton({ children, className, pendingText }: { children: ReactNode; className?: string; pendingText?: string }) {
@@ -15,20 +15,42 @@ export function SubmitButton({ children, className, pendingText }: { children: R
   );
 }
 
-/** Submit button that asks for confirmation first (destructive actions). */
+/** Submit button that asks for confirmation (in an accessible dialog) before submitting. */
 export function ConfirmButton({ children, message, className }: { children: ReactNode; message: string; className?: string }) {
   const { pending } = useFormStatus();
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const ok = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    ok.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={cn("btn btn-danger btn-sm", className)}
-      onClick={(e) => {
-        if (!window.confirm(message)) e.preventDefault();
-      }}
-    >
-      {children}
-    </button>
+    <>
+      <button ref={btn} type="submit" disabled={pending} className={cn("btn btn-danger btn-sm", className)}
+        onClick={(e) => { e.preventDefault(); setOpen(true); }}>
+        {pending ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
+        {children}
+      </button>
+      {open && (
+        <div className="no-print fixed inset-0 z-50 grid place-items-center p-4" role="alertdialog" aria-modal="true" aria-label="Please confirm">
+          <button type="button" className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" aria-label="Cancel" onClick={() => setOpen(false)} />
+          <div className="pop-in glass-strong relative w-full max-w-sm rounded-3xl p-5 shadow-pop">
+            <span className="mb-3 grid h-11 w-11 place-items-center rounded-2xl bg-bad/10 text-bad"><AlertTriangle size={22} aria-hidden /></span>
+            <p className="text-base font-semibold">Are you sure?</p>
+            <p className="mt-1 text-sm text-muted">{message}</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
+              <button ref={ok} type="button" className="btn btn-danger-solid"
+                onClick={() => { setOpen(false); const b = btn.current; b?.form?.requestSubmit(b); }}>Yes, continue</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -38,7 +60,8 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm"
+      className="btn btn-ghost btn-icon btn-sm"
+      title="Toggle theme"
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => {
         const next = !dark;

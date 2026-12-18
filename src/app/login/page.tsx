@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Log in" };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { err } = await searchParams;
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
+    <main className="fade-in grid min-h-screen place-items-center px-4 py-10">
       <div className="absolute right-3 top-3"><ThemeToggle /></div>
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h1 className="text-3xl font-semibold">Tutorly</h1>
           <p className="mt-1 text-sm text-muted">Your teaching, simplified.</p>
         </div>
-        <div className="card">
+        <div className="glass-strong rounded-3xl p-5 shadow-pop sm:p-6">
           <Flash err={err} />
           <form action={login} className="space-y-4">
             <div>
@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <label className="label" htmlFor="password">Password</label>
               <PasswordField />
             </div>
-            <SubmitButton className="w-full" pendingText="Signing in…">Log in</SubmitButton>
+            <SubmitButton className="btn-lg w-full" pendingText="Signing in…">Log in</SubmitButton>
           </form>
         </div>
         <p className="mt-4 text-center text-xs text-muted">Forgot your password? Ask your teacher to reset it.</p>
