@@ -7,7 +7,7 @@ const TABLES = [
   "settings", "profiles", "groups", "group_members", "resources", "notices", "homework", "assignments",
   "exams", "exam_versions", "questions", "options", "question_keys", "attempts", "attempt_answers", "exam_overrides",
   "homework_submissions", "problems", "problem_replies", "lecture_sessions",
-  "batch_enrollments", "audit_logs", "courses", "chapters", "topics", "topic_progress", "session_topics", "session_summaries",
+  "batch_enrollments", "teaching_days", "audit_logs", "courses", "chapters", "topics", "topic_progress", "session_topics", "session_summaries",
   "class_schedules", "attendance", "student_fees", "payments", "bank_questions",
 ];
 

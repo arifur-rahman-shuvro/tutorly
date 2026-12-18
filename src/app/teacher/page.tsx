@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, BookPlus, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserCheck, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
+import { ArrowRight, BookPlus, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
-import { Empty, MiniBars, PageHeader, Ring, Section, Stat } from "@/components/ui";
+import { Empty, MiniBars, PageHeader, Section, Stat } from "@/components/ui";
 import { fmtDateTime, timeAgo } from "@/lib/time";
 import { fmtMarks, taka } from "@/lib/utils";
 import { totalsByVersion } from "@/lib/data";
@@ -39,7 +39,6 @@ export default async function TeacherToday() {
   ]);
   const totals = await totalsByVersion(supabase, (recent.data ?? []).map((r) => r.version_id));
 
-  const { data: todays } = await supabase.from("lecture_sessions").select("id, status, start_time, topic, groups(name)").eq("lecture_date", todayDhaka()).order("start_time", { nullsFirst: false });
 
   const { data: dueRows } = await supabase.rpc("fee_dues", { p_group: null });
   const owing = ((dueRows ?? []) as any[]).filter((d) => Number(d.outstanding) > 0);
@@ -47,14 +46,13 @@ export default async function TeacherToday() {
 
   const today = todayDhaka();
   const monthStart = today.slice(0, 7) + "-01";
-  const since = new Date(Date.now() - 30 * 86400000 + 6 * 3600000).toISOString().slice(0, 10);
-  const [{ data: monthPay }, { count: attTotal }, { count: attOk }] = await Promise.all([
+  const monthEnd = today.slice(0, 7) + "-31";
+  const [{ data: monthPay }, { count: taughtThisMonth }, { count: taughtToday }] = await Promise.all([
     supabase.from("payments").select("amount").is("voided_at", null).gte("paid_on", monthStart),
-    supabase.from("attendance").select("id, lecture_sessions!inner(lecture_date)", { count: "exact", head: true }).gte("lecture_sessions.lecture_date", since),
-    supabase.from("attendance").select("id, lecture_sessions!inner(lecture_date)", { count: "exact", head: true }).in("status", ["present", "late"]).gte("lecture_sessions.lecture_date", since),
+    supabase.from("teaching_days").select("id", { count: "exact", head: true }).gte("teaching_date", monthStart).lte("teaching_date", monthEnd),
+    supabase.from("teaching_days").select("id", { count: "exact", head: true }).eq("teaching_date", today),
   ]);
   const collected = (monthPay ?? []).reduce((n, p: any) => n + Number(p.amount), 0);
-  const attPct = attTotal ? Math.round(((attOk ?? 0) / attTotal) * 100) : null;
   const dateLabel = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
 
   const topIds = [...owing].sort((a, b) => Number(b.outstanding) - Number(a.outstanding)).slice(0, 5);
@@ -76,12 +74,12 @@ export default async function TeacherToday() {
             <p className="text-sm font-medium text-muted">{dateLabel}</p>
             <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">Hello, {profile.full_name.split(" ")[0]}</h1>
             <p className="mt-1 text-sm text-muted">
-              {(todays ?? []).length > 0 ? `${(todays ?? []).length} class${(todays ?? []).length === 1 ? "" : "es"} today` : "No classes today"}
+              {taughtToday ? "Today is marked as a teaching day" : "Today is not marked yet"}
               {(pendingProblems || pendingHw) ? ` · ${(pendingProblems ?? 0) + (pendingHw ?? 0)} item${(pendingProblems ?? 0) + (pendingHw ?? 0) === 1 ? "" : "s"} waiting for you` : " · all caught up"}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 no-print">
-            <Link href="/teacher/calendar" className="btn btn-primary"><CalendarCheck size={16} aria-hidden /> Mark lecture</Link>
+            <Link href="/teacher/calendar" className="btn btn-primary"><CalendarCheck size={16} aria-hidden /> Teaching Calendar</Link>
             <Link href="/teacher/students/new" className="btn"><UserPlus size={16} aria-hidden /> Add student</Link>
           </div>
         </div>
@@ -91,21 +89,8 @@ export default async function TeacherToday() {
         <Stat icon={Users} label="Active students" value={active} note={`${list.length} total · ${inactive} inactive`} href="/teacher/students?status=active" />
         <Stat icon={Wallet} label="Collected this month" value={taka(collected)} tone="good" href="/teacher/fees" />
         <Stat icon={Wallet} label="Outstanding fees" value={taka(owedTotal)} tone={owedTotal > 0 ? "bad" : undefined} note={`${owing.length} unpaid`} href="/teacher/fees" />
-        <Stat icon={UserCheck} label="Attendance, 30 days" value={attPct == null ? "—" : `${attPct}%`} note={attTotal ? `${attTotal} marks` : "No attendance yet"} href="/teacher/attendance" />
+        <Stat icon={CalendarDays} label="Teaching days this month" value={taughtThisMonth ?? 0} note={taughtToday ? "Today marked" : "Today not marked"} href="/teacher/calendar" />
       </div>
-
-      <Section title="Today's classes">
-        {(todays ?? []).length === 0 ? <div className="card text-sm text-muted">No classes on the calendar today.</div> : (
-          <ul className="card-flat divide-y divide-line text-sm">
-            {((todays ?? []) as any[]).map((c) => (
-              <li key={c.id}><Link href={`/teacher/sessions/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-sunken">
-                <span className="min-w-0 truncate"><b>{c.groups?.name}</b>{c.start_time ? ` · ${c.start_time.slice(0, 5)}` : ""}{c.topic ? ` · ${c.topic}` : ""}</span>
-                <span className="badge shrink-0">{c.status === "held" ? "Take attendance" : c.status}</span>
-              </Link></li>
-            ))}
-          </ul>
-        )}
-      </Section>
 
       <Section title="Needs your attention">
         {nothingToDo ? (
@@ -149,8 +134,8 @@ export default async function TeacherToday() {
         )}
       </Section>
 
-      <div className="mb-7 grid gap-6 lg:grid-cols-3">
-        <div className="card lg:col-span-2">
+      <div className="mb-7">
+        <div className="card">
           <h2 className="mb-3 text-base font-semibold">At a glance</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat icon={GraduationCap} label="Ongoing exams" value={ongoing.length} href="/teacher/exams?state=ongoing" />
@@ -158,17 +143,6 @@ export default async function TeacherToday() {
             <Stat icon={UsersRound} label="Batches" value={groups.count ?? 0} href="/teacher/groups" />
             <Stat icon={ClipboardCheck} label="To review" value={(pendingHw ?? 0) + (pendingProblems ?? 0)} tone={(pendingHw ?? 0) + (pendingProblems ?? 0) > 0 ? "warn" : undefined} />
           </div>
-        </div>
-        <div className="card flex items-center gap-4">
-          {attPct == null ? <p className="text-sm text-muted">Attendance insights appear once you take attendance in a class.</p> : (
-            <>
-              <Ring value={attPct} label="Attendance in the last 30 days" />
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold">Attendance</h2>
-                <p className="text-sm text-muted">{attOk} of {attTotal} marks were present or late in the last 30 days.</p>
-              </div>
-            </>
-          )}
         </div>
       </div>
 
@@ -189,7 +163,7 @@ export default async function TeacherToday() {
             { href: "/teacher/library", icon: BookPlus, label: "Add notes" },
             { href: "/teacher/notices", icon: Megaphone, label: "Add notice" },
             { href: "/teacher/homework/new", icon: ClipboardPlus, label: "Assign homework" },
-            { href: "/teacher/calendar", icon: CalendarCheck, label: "Mark lecture" },
+            { href: "/teacher/calendar", icon: CalendarCheck, label: "Teaching Calendar" },
             { href: "/teacher/problems", icon: MessageCircleQuestion, label: "Problem Box" },
           ].map((q) => (
             <Link key={q.href + q.label} href={q.href} className="card card-hover flex items-center gap-3 !p-3.5 text-sm font-medium">

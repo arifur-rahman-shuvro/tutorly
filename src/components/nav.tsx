@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BarChart3, Bookmark, BookOpen, CalendarDays, Database, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
-  MessageCircleQuestion, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Trophy, UserCheck, Users, Wallet, X, type LucideIcon,
+  MessageCircleQuestion, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Trophy, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +16,10 @@ const TEACHER_GROUPS: Group[] = [
   { title: "Overview", items: [{ href: "/teacher", label: "Today", icon: Home }] },
   { title: "People", items: [
     { href: "/teacher/students", label: "Students & Batches", icon: Users, match: ["/teacher/students", "/teacher/groups"] },
-    { href: "/teacher/attendance", label: "Attendance", icon: UserCheck },
     { href: "/teacher/fees", label: "Fees", icon: Wallet },
   ] },
   { title: "Teaching", items: [
-    { href: "/teacher/calendar", label: "Class Calendar", icon: CalendarDays, match: ["/teacher/calendar", "/teacher/sessions"] },
+    { href: "/teacher/calendar", label: "Teaching Calendar", icon: CalendarDays },
     { href: "/teacher/curriculum", label: "Curriculum", icon: ListTree },
     { href: "/teacher/library", label: "Notes & Library", icon: Library },
     { href: "/teacher/homework", label: "Homework", icon: ClipboardCheck },
@@ -46,7 +45,6 @@ const STUDENT_GROUPS: Group[] = [
     { href: "/student/syllabus", label: "Syllabus", icon: ListTree },
     { href: "/student/learning", label: "My Learning", icon: Bookmark },
     { href: "/student/library", label: "My Notes", icon: BookOpen },
-    { href: "/student/calendar", label: "Class Calendar", icon: CalendarDays },
   ] },
   { title: "Practice", items: [
     { href: "/student/exams", label: "Quiz & Exams", icon: GraduationCap },
@@ -55,7 +53,6 @@ const STUDENT_GROUPS: Group[] = [
     { href: "/student/problems", label: "Problem Box", icon: FileQuestion },
   ] },
   { title: "Account", items: [
-    { href: "/student/attendance", label: "Attendance", icon: UserCheck },
     { href: "/student/fees", label: "Fees", icon: Wallet },
     { href: "/student/notices", label: "Notices", icon: Megaphone },
     { href: "/student/settings", label: "Settings", icon: Settings },

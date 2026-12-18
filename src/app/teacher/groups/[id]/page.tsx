@@ -7,7 +7,6 @@ import { fmtDate, fmtDateTime } from "@/lib/time";
 import type { PageProps } from "@/lib/utils";
 import { toggleTopic } from "../../curriculum/actions";
 import { assignBatchFees, setDefaultFee } from "../../fees/actions";
-import { addSchedule, generateSessions, removeSchedule } from "../../sessions/actions";
 import { addMembers, deleteGroup, removeMember, toggleArchive, transferMember, updateGroup } from "../actions";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -24,7 +23,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
   const { data: g } = await supabase.from("groups").select("*").eq("id", id).maybeSingle();
   if (!g) notFound();
 
-  const [{ data: members }, { data: everyone }, { data: asg }, { count: lectures }, { data: history }, { data: otherBatches }, { data: courses }, { data: schedules }] = await Promise.all([
+  const [{ data: members }, { data: everyone }, { data: asg }, { count: lectures }, { data: history }, { data: otherBatches }, { data: courses }] = await Promise.all([
     supabase.from("group_members").select("student_id, joined_at, profiles(full_name, student_code, status)").eq("group_id", id).is("left_at", null),
     supabase.from("profiles").select("id, full_name, student_code").eq("role", "student").eq("status", "active").order("full_name"),
     supabase.from("assignments").select("exam_id, exams(id, title, status, mode, window_start, window_end)").eq("group_id", id).not("exam_id", "is", null),
@@ -32,7 +31,6 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
     supabase.from("batch_enrollments").select("id, event, at, student_id, profiles(full_name, student_code)").eq("group_id", id).order("at", { ascending: false }).limit(60),
     supabase.from("groups").select("id, name").is("archived_at", null).neq("id", id).order("name"),
     supabase.from("courses").select("id, name").order("name"),
-    supabase.from("class_schedules").select("id, weekday, start_time, duration_min").eq("group_id", id).order("weekday").order("start_time"),
   ]);
   const [{ data: syl }, { data: prog }] = g.course_id
     ? await Promise.all([
@@ -52,8 +50,8 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
   return (
     <>
       <div className="mb-2"><Link href="/teacher/groups" className="link text-sm">← Batches</Link></div>
-      <PageHeader title={g.name} subtitle={<span className="inline-flex items-center gap-2">{current.length} active students · {lectures ?? 0} lectures held {g.archived_at ? <StatusBadge status="archived" /> : null}{g.subject ? ` · ${g.subject}` : ""}{g.schedule_note ? ` · ${g.schedule_note}` : ""}</span>}
-        actions={<Link href={`/teacher/calendar?group=${id}`} className="btn">Lecture calendar</Link>} />
+      <PageHeader title={g.name} subtitle={<span className="inline-flex items-center gap-2">{current.length} active students {g.archived_at ? <StatusBadge status="archived" /> : null}{g.subject ? ` · ${g.subject}` : ""}{g.schedule_note ? ` · ${g.schedule_note}` : ""}</span>}
+ />
       <Flash ok={sp.ok} err={sp.err} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -83,35 +81,6 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
                 ))}
               </ul>
             )}
-          </Section>
-
-          <Section title="Weekly classes">
-            <div className="card space-y-3">
-              {(schedules ?? []).length === 0 ? <p className="text-sm text-muted">No weekly schedule yet.</p> : (
-                <ul className="divide-y divide-line text-sm">
-                  {(schedules ?? []).map((sc) => (
-                    <li key={sc.id} className="flex items-center justify-between gap-3 py-2">
-                      <span><b>{DAYS[sc.weekday]}</b> {sc.start_time.slice(0, 5)} · {sc.duration_min} min</span>
-                      <form action={removeSchedule}><input type="hidden" name="group" value={id} /><input type="hidden" name="id" value={sc.id} /><button className="btn btn-ghost btn-sm">Remove</button></form>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <form action={addSchedule} className="flex flex-wrap items-end gap-2">
-                <input type="hidden" name="group" value={id} />
-                <Field label="Day"><select name="weekday" className="input" defaultValue="6">{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></Field>
-                <Field label="Time"><input type="time" name="start_time" className="input" required defaultValue="17:00" /></Field>
-                <Field label="Minutes"><input type="number" name="duration_min" className="input w-24" min={5} max={600} defaultValue={60} /></Field>
-                <button className="btn">Add</button>
-              </form>
-              {(schedules ?? []).length > 0 && !g.archived_at && (
-                <form action={generateSessions} className="border-t border-line pt-3">
-                  <input type="hidden" name="group" value={id} />
-                  <button className="btn btn-primary btn-sm">Create the next 4 weeks of classes</button>
-                  <p className="mt-1 text-xs text-muted">Adds upcoming classes to the calendar. Existing days are skipped, so it is safe to press again.</p>
-                </form>
-              )}
-            </div>
           </Section>
 
           <Section title="Monthly fee">

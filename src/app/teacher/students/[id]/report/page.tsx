@@ -15,20 +15,14 @@ export default async function StudentReport({ params }: PageProps<{ id: string }
   const { data: s } = await supabase.from("profiles").select("full_name, student_code, status").eq("id", id).eq("role", "student").maybeSingle();
   if (!s) notFound();
 
-  const [{ data: mem }, { data: att }, { data: attempts }, { data: subs }, { data: dues }, { data: groups }] = await Promise.all([
+  const [{ data: mem }, { data: attempts }, { data: subs }, { data: dues }, { data: groups }] = await Promise.all([
     supabase.from("group_members").select("group_id").eq("student_id", id).is("left_at", null),
-    supabase.from("attendance").select("status").eq("student_id", id).limit(2000),
     supabase.from("attempts").select("version_id, score, mode, submitted_at, exams(title)").eq("student_id", id).eq("status", "submitted").order("submitted_at", { ascending: false }).limit(200),
     supabase.from("homework_submissions").select("homework_id, marks, is_late, status, homework(title, max_marks)").eq("student_id", id).order("created_at", { ascending: false }).limit(200),
     supabase.rpc("fee_dues", { p_group: null }),
     supabase.from("groups").select("id, name"),
   ]);
   const gname = new Map((groups ?? []).map((g) => [g.id, g.name]));
-  const c = { present: 0, late: 0, absent: 0, excused: 0 } as Record<string, number>;
-  for (const a of att ?? []) c[a.status]++;
-  const counted = c.present + c.late + c.absent;
-  const attPct = counted ? Math.round(((c.present + c.late) / counted) * 100) : null;
-
   const graded = (attempts ?? []).filter((a) => a.mode !== "practice");
   const totals = await totalsByVersion(supabase, graded.map((a) => a.version_id));
   const rows = graded.slice(0, 15).map((a: any) => ({ title: a.exams?.title ?? "Exam", date: a.submitted_at, p: pct(Number(a.score), totals[a.version_id] ?? 0) }));
@@ -47,11 +41,6 @@ export default async function StudentReport({ params }: PageProps<{ id: string }
           <p className="text-sm">{s.full_name} ({s.student_code}) · {fmtDate(todayDhaka() + "T00:00:00+06:00")}</p>
           <p className="text-sm">Batches: {(mem ?? []).map((m) => gname.get(m.group_id)).filter(Boolean).join(", ") || "none"}</p>
         </header>
-
-        <section>
-          <h2 className="border-b border-black/30 font-semibold">Attendance</h2>
-          <p className="mt-1 text-sm">{attPct === null ? "No attendance recorded." : `${attPct}% (present ${c.present}, late ${c.late}, absent ${c.absent}, excused ${c.excused})`}</p>
-        </section>
 
         <section>
           <h2 className="border-b border-black/30 font-semibold">Exams {avg !== null ? `· average ${avg}%` : ""}</h2>
