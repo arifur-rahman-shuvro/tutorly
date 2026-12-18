@@ -38,7 +38,7 @@ export default async function StudentExam({ params, searchParams }: PageProps<{ 
   else cta = <div className="badge">You have used all your attempts</div>;
 
   const rows: [string, string][] = [
-    ["Type", `${exam.kind === "quiz" ? "Quiz" : "Exam"}${exam.subject ? ` · ${exam.subject}` : ""}`],
+    ["Subject", exam.subject ? `${exam.subject}${exam.topic ? ` · ${exam.topic}` : ""}` : "Exam"],
     ["Time", exam.duration_minutes ? `${exam.duration_minutes} minutes once you start` : "No timer"],
     ["Opens", exam.window_start ? fmtDateTime(exam.window_start) : "Any time"],
     ["Closes", effectiveEnd ? fmtDateTime(effectiveEnd) : "No closing time"],

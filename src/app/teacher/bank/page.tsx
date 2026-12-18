@@ -1,7 +1,7 @@
 import { requireTeacher } from "@/lib/auth";
 import { Empty, Field, Flash, PageHeader, Section } from "@/components/ui";
-import { ConfirmButton, CopyButton, SubmitButton } from "@/components/client";
-import { AI_QUESTION_PROMPT } from "@/lib/ai-prompt";
+import { ConfirmButton, SubmitButton } from "@/components/client";
+import { PromptMaker } from "@/components/prompt-maker";
 import { optionLabel } from "@/lib/labels";
 import type { Search } from "@/lib/utils";
 import { deleteBankQuestion, importToBank, updateBankMeta } from "./actions";
@@ -28,14 +28,19 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader title="Question bank" subtitle={`${total} question${total === 1 ? "" : "s"}. Build exams from it by hand or with a blueprint. Students can never see this.`} />
+      <PageHeader title="Question bank" subtitle={`${total} question${total === 1 ? "" : "s"}. Exams are built only from this bank. Students can never see this.`} />
       <Flash ok={sp.ok} err={sp.err} />
 
-      <details className="card mb-6">
-        <summary className="cursor-pointer font-semibold">Add questions (paste AI JSON)</summary>
+      <details className="card mb-4" open={total === 0}>
+        <summary className="cursor-pointer font-semibold">1. Make an AI prompt</summary>
+        <p className="mb-3 mt-1 text-sm text-muted">Fill the form, copy the prompt, paste it in your AI chat with your book pages or photos. It writes the questions as JSON.</p>
+        <PromptMaker />
+      </details>
+
+      <details className="card mb-6" open={total === 0}>
+        <summary className="cursor-pointer font-semibold">2. Add questions (paste the AI&apos;s JSON)</summary>
         <form action={importToBank} className="mt-3 space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">Use the same AI prompt as the exam editor: <CopyButton text={AI_QUESTION_PROMPT} label="Copy the AI prompt" /></div>
-          <Field label="Questions JSON"><textarea name="json" rows={6} className="input font-mono text-xs" required placeholder='[{"question":"…","options":["…","…"],"answer":"A"}]' /></Field>
+          <Field label="Questions JSON" hint="Works with the prompt above (Learivo format). Details inside the JSON (subject, chapter, difficulty, tags) are used; the boxes below fill in anything missing."><textarea name="json" rows={6} className="input font-mono text-xs" required placeholder='[{"type":"sba","stem":"…","options":[{"text":"…","correct":true},{"text":"…","correct":false}]}]' /></Field>
           <div className="grid gap-3 sm:grid-cols-4">
             <Field label="Subject"><input name="subject" className="input" maxLength={80} /></Field>
             <Field label="Chapter"><input name="chapter" className="input" maxLength={120} /></Field>
@@ -54,7 +59,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
       </form>
 
       <Section title="Questions">
-        {(rows ?? []).length === 0 ? <Empty title="The bank is empty" hint="Paste AI JSON above, or use “Save to bank” inside any exam." /> : (
+        {(rows ?? []).length === 0 ? <Empty title="The bank is empty" hint="Make a prompt and paste the AI's JSON above." /> : (
           <div className="space-y-3">
             {(rows ?? []).map((b: any) => (
               <article key={b.id} className="card space-y-2">

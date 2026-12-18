@@ -9,6 +9,10 @@
 //       "marks": 1, "explanation": "..." }
 //   ]
 // }
+// Learivo's format is accepted too (what the AI prompt asks for):
+//   { "type": "sba", "stem": "...", "options": [{ "text": "...", "correct": true }, ...],
+//     "explanation": "...", "difficulty": 1-5, "subject": "...", "chapter": "...", "tags": ["..."] }
+// Only single-answer types (sba, single_choice) can be stored; other types are reported.
 // Exactly one option is correct per question. Pure functions only, so they can be unit tested without the app.
 
 import { BN_LETTERS, EN_LETTERS, type LabelStyle } from "./labels.ts";
@@ -21,6 +25,11 @@ export type RichQuestion = {
   explanation: string;
   statements: string[];
   labelStyle: LabelStyle;
+  /** Only present when the JSON carried it (Learivo format). */
+  difficulty?: "easy" | "medium" | "hard";
+  subject?: string;
+  chapter?: string;
+  tags?: string[];
 };
 export type JsonImportResult = { questions: RichQuestion[]; errors: string[] };
 
@@ -71,13 +80,21 @@ export function parseJsonQuestions(text: string): JsonImportResult {
     if (!raw || typeof raw !== "object") return fail("not an object.");
     const item = raw as Record<string, unknown>;
 
-    const bodyRaw = item.question ?? item.body ?? item.text ?? item.q;
+    const typeRaw = typeof item.type === "string" ? item.type.trim().toLowerCase().replace(/[\s-]+/g, "_") : "";
+    if (typeRaw && typeRaw !== "sba" && typeRaw !== "single_choice" && typeRaw !== "single_best_answer") return fail(`type "${typeRaw}" is not supported. Use single best answer (sba) or single_choice.`);
+    const bodyRaw = item.question ?? item.stem ?? item.body ?? item.text ?? item.q;
     const body = typeof bodyRaw === "string" ? bodyRaw.trim() : "";
     if (!body) return fail('missing "question" text.');
 
     // options: a list, or an object like {"A": "...", "B": "..."}
     let opts: unknown = item.options;
     if (opts && typeof opts === "object" && !Array.isArray(opts)) opts = Object.values(opts as Record<string, unknown>);
+    // Learivo style: [{ "text": "...", "correct": true }]
+    let flagged: number[] | null = null;
+    if (Array.isArray(opts) && opts.length > 0 && opts.every((o) => o && typeof o === "object" && "text" in (o as object))) {
+      flagged = (opts as { correct?: unknown }[]).flatMap((o, i) => (o.correct === true ? [i] : []));
+      opts = (opts as { text: unknown }[]).map((o) => o.text);
+    }
     if (!Array.isArray(opts) || opts.some((o) => typeof o !== "string" && typeof o !== "number")) return fail('"options" must be a list of texts.');
     let options = (opts as (string | number)[]).map((o) => String(o).trim());
     if (options.length < 2 || options.length > 8) return fail(`needs 2 to 8 options (found ${options.length}).`);
@@ -101,11 +118,14 @@ export function parseJsonQuestions(text: string): JsonImportResult {
     }
 
     const ansRaw = item.answer ?? item.correct_answer ?? item.correct;
-    if (typeof ansRaw === "number") return fail('write "answer" as a letter such as "B" or "খ", not a number.');
-    let correct = -1;
+    if (flagged) {
+      if (flagged.length !== 1) return fail(flagged.length === 0 ? "no option is marked correct." : "more than one option is marked correct (only single-answer questions are supported).");
+    } else if (typeof ansRaw === "number") return fail('write "answer" as a letter such as "B" or "খ", not a number.');
+    let correct = flagged ? flagged[0] : -1;
     let style: LabelStyle | null = null;
-    const letter = letterIndex(ansRaw);
-    if (letter) { correct = letter.index; style = letter.style; }
+    const letter = flagged ? null : letterIndex(ansRaw);
+    if (flagged) { /* already known */ }
+    else if (letter) { correct = letter.index; style = letter.style; }
     else if (typeof ansRaw === "string" && ansRaw.trim()) {
       const hit = options.findIndex((o) => o === ansRaw.trim());
       if (hit >= 0) correct = hit;
@@ -121,7 +141,13 @@ export function parseJsonQuestions(text: string): JsonImportResult {
     if (!Number.isFinite(marksRaw) || marksRaw <= 0 || marksRaw > 1000) return fail('"marks" must be a positive number.');
 
     const explanation = typeof item.explanation === "string" ? item.explanation.trim() : "";
-    questions.push({ body, marks: marksRaw, options, correct, explanation, statements, labelStyle });
+    const d = Number(item.difficulty);
+    const difficulty = Number.isInteger(d) && d >= 1 && d <= 5 ? (d <= 2 ? "easy" : d === 3 ? "medium" : "hard") as "easy" | "medium" | "hard" : undefined;
+    const path = Array.isArray(item.path) ? item.path.map((x) => String(x).trim()).filter(Boolean) : [];
+    const subject = String(item.subject ?? path[0] ?? "").trim().slice(0, 80) || undefined;
+    const chapter = String(item.chapter ?? path[1] ?? "").trim().slice(0, 120) || undefined;
+    const tags = Array.isArray(item.tags) ? [...new Set(item.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))].slice(0, 10) : undefined;
+    questions.push({ body, marks: marksRaw, options, correct, explanation, statements, labelStyle, difficulty, subject, chapter, tags });
   });
   return { questions, errors };
 }

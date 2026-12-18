@@ -7,13 +7,13 @@ import { requireTeacher } from "@/lib/auth";
 import { flash, friendly } from "@/lib/flash";
 import { syncAssignments } from "@/lib/assign";
 import { fromLocalInput } from "@/lib/time";
+import { loadExamQuestions } from "@/lib/exam-questions";
 
 const UUID = z.string().uuid();
 const optText = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
 
 const examSchema = z.object({
   title: z.string().trim().min(1, "Enter a title.").max(160),
-  kind: z.enum(["quiz", "exam"]),
   mode: z.enum(["group", "individual"]),
   subject: optText(80),
   topic: optText(120),
@@ -32,7 +32,7 @@ export async function saveExam(formData: FormData) {
 
   const durationRaw = String(formData.get("duration_minutes") ?? "").trim();
   const p = examSchema.safeParse({
-    title: formData.get("title"), kind: formData.get("kind"), mode: formData.get("mode"),
+    title: formData.get("title"), mode: formData.get("mode"),
     subject: formData.get("subject") || undefined, topic: formData.get("topic") || undefined, instructions: formData.get("instructions") || undefined,
     duration_minutes: durationRaw === "" ? null : durationRaw,
     attempt_limit: formData.get("attempt_limit") || 1, count_policy: formData.get("count_policy"),
@@ -48,7 +48,7 @@ export async function saveExam(formData: FormData) {
   if (window_start && window_end && new Date(window_end) <= new Date(window_start)) flash(back, "err", "The end must be after the start.");
 
   const row = {
-    ...p.data, window_start, window_end,
+    ...p.data, kind: "exam" as const, window_start, window_end,
     results_after_close: formData.get("results_after_close") === "on",
     leaderboard_visible: formData.get("leaderboard_visible") === "on",
     shuffle: formData.get("shuffle") === "on",
@@ -70,35 +70,27 @@ export async function saveExam(formData: FormData) {
   flash(`/teacher/exams/${examId}`, "ok", id ? "Settings saved." : "Exam created. Now add the questions.");
 }
 
-const qSchema = z.array(z.object({
-  body: z.string().trim().min(1, "Every question needs text."),
-  marks: z.coerce.number().positive("Marks must be positive.").max(1000),
-  options: z.array(z.string().trim().min(1, "Options cannot be empty.")).min(2, "Each question needs at least 2 options.").max(8, "At most 8 options per question."),
-  correct: z.coerce.number().int().min(0),
-  explanation: z.string().trim().max(3000).optional().default(""),
-  statements: z.array(z.string().trim().min(1, "Statements cannot be empty.")).max(8).optional().default([]),
-  label_style: z.enum(["en", "bn"]).optional().default("en"),
-})).max(300);
-
-export async function saveQuestions(formData: FormData) {
+/** Removes one question (by its position) or all of them. Questions are only ever added from the bank. */
+export async function removeExamQuestion(formData: FormData) {
   const { supabase } = await requireTeacher();
   const id = UUID.parse(formData.get("id"));
   const path = `/teacher/exams/${id}`;
-  let raw: unknown;
-  try { raw = JSON.parse(String(formData.get("questions") ?? "[]")); } catch { flash(path, "err", "Could not read the questions."); }
-  const p = qSchema.safeParse(raw);
-  if (!p.success) flash(path, "err", p.error.issues[0].message);
-  for (const [i, q] of p.data.entries()) if (q.correct >= q.options.length) flash(path, "err", `Question ${i + 1}: pick the correct option.`);
-
-  const before = await supabase.from("exams").select("current_version").eq("id", id).single();
-  const { error } = await supabase.rpc("save_exam_questions", { p_exam: id, p_questions: p.data });
+  const cur = await loadExamQuestions(supabase, id);
+  if (!cur) flash("/teacher/exams", "err", "Exam not found.");
+  const all = formData.get("all") === "1";
+  const at = Number(formData.get("at"));
+  if (!all && !(Number.isInteger(at) && at >= 0 && at < cur!.questions.length)) flash(path, "err", "That question was not found.");
+  const keep = all ? [] : cur!.questions.filter((_, i) => i !== at);
+  const before = cur!.exam.current_version;
+  const { error } = await supabase.rpc("save_exam_questions", {
+    p_exam: id,
+    p_questions: keep.map((q) => ({ body: q.body, marks: q.marks, options: q.options, correct: q.correct, explanation: q.explanation, statements: q.statements, label_style: q.labelStyle })),
+  });
   if (error) flash(path, "err", friendly(error));
-  const after = await supabase.from("exams").select("current_version").eq("id", id).single();
   revalidatePath(path);
-  const forked = after.data && before.data && after.data.current_version > before.data.current_version;
-  flash(path, "ok", forked
-    ? `Saved as version ${after.data!.current_version}. Existing attempts and results keep the questions they were given.`
-    : `${p.data.length} question${p.data.length === 1 ? "" : "s"} saved.`);
+  const { data: after } = await supabase.from("exams").select("current_version").eq("id", id).single();
+  const forked = after && after.current_version > before;
+  flash(path, "ok", `${all ? "All questions removed" : "Question removed"}.${forked ? ` Saved as version ${after!.current_version}; existing attempts keep their questions.` : ""}`);
 }
 
 export async function setExamStatus(formData: FormData) {

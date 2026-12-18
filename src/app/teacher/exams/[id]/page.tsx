@@ -1,14 +1,15 @@
-import { saveExamToBank } from "@/app/teacher/bank/actions";
+import { fillExamFromBank } from "@/app/teacher/bank/actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
 import { Field, Flash, PageHeader, Section, StatusBadge } from "@/components/ui";
-import { AssignPicker, ConfirmButton, SubmitButton } from "@/components/client";
-import { QuestionEditor, type EditorQuestion } from "@/components/question-editor";
+import { AssignPicker, ConfirmButton, CopyButton, SubmitButton } from "@/components/client";
+import { toLearivo } from "@/lib/learivo";
+import { optionLabel } from "@/lib/labels";
 import { pickerData, selectedTargets } from "@/lib/data";
-import { toLocalInput } from "@/lib/time";
+import { examState, toLocalInput } from "@/lib/time";
 import type { PageProps } from "@/lib/utils";
-import { deleteExam, duplicateExam, saveExam, saveQuestions, setExamStatus } from "../actions";
+import { deleteExam, duplicateExam, removeExamQuestion, saveExam, setExamStatus } from "../actions";
 
 export const metadata = { title: "Exam" };
 
@@ -27,7 +28,10 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
   const e = examRes.data;
   if (!isNew && !e) notFound();
 
-  let questions: EditorQuestion[] = [];
+  type Q = { body: string; marks: number; options: string[]; correct: number; explanation: string; statements: string[]; labelStyle: "en" | "bn" };
+  let questions: Q[] = [];
+  let subjects: string[] = [];
+  let bankTotal = 0;
   let attemptCount = 0;
   let selected: string[] = [];
   if (e) {
@@ -42,11 +46,19 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
       questions = ((qs ?? []) as any[]).map((q) => {
         const opts = [...q.options].sort((a: any, b: any) => a.position - b.position);
         const key = Array.isArray(q.question_keys) ? q.question_keys[0]?.option_id : q.question_keys?.option_id;
-        return { body: q.body, marks: Number(q.marks), options: opts.map((o: any) => o.body), correct: Math.max(0, opts.findIndex((o: any) => o.id === key)), explanation: q.explanation ?? "", statements: q.statements ?? [], labelStyle: q.label_style === "bn" ? "bn" : "en" };
+        return { body: q.body, marks: Number(q.marks), options: opts.map((o: any) => o.body), correct: Math.max(0, opts.findIndex((o: any) => o.id === key)), explanation: q.explanation ?? "", statements: q.statements ?? [], labelStyle: q.label_style === "bn" ? "bn" : "en" } as Q;
       });
     }
+    const [{ data: subj }, { count: bc }] = await Promise.all([
+      supabase.from("bank_questions").select("subject").not("subject", "is", null).limit(2000),
+      supabase.from("bank_questions").select("id", { count: "exact", head: true }),
+    ]);
+    subjects = [...new Set((subj ?? []).map((x) => x.subject as string))].sort();
+    bankTotal = bc ?? 0;
   }
   const locked = attemptCount > 0;
+  const finished = !!e && (e.status === "archived" || (e.status === "published" && !!e.window_end && examState(e) === "closed"));
+  const learivoJson = e && questions.length ? toLearivo(questions, { subject: e.subject, chapter: e.topic, examName: e.title, examYear: e.window_end ? new Date(e.window_end).getFullYear() : null }) : "";
 
   return (
     <>
@@ -54,14 +66,8 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
       <PageHeader title={isNew ? "Create exam" : e!.title}
         subtitle={e ? <span className="inline-flex items-center gap-2"><StatusBadge status={e.status} /><span>version {e.current_version}</span>{locked ? <span>· {attemptCount} attempt{attemptCount === 1 ? "" : "s"} so far</span> : null}</span> : undefined}
         actions={e ? <>
-          <Link href={`/teacher/exams/${id}/bank`} className="btn">Add from bank</Link>
-          <form action={saveExamToBank} className="flex gap-1">
-            <input type="hidden" name="id" value={id} />
-            <select name="difficulty" defaultValue="medium" className="input h-10 w-24 py-0 text-sm" aria-label="Difficulty for saved questions"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
-            <button className="btn">Save to bank</button>
-          </form>
+          <Link href={`/teacher/exams/${id}/bank`} className="btn">Choose from bank by hand</Link>
           <Link href={`/teacher/exams/${id}/print`} className="btn">Print paper</Link>
-          <a href={`/teacher/exams/${id}/json`} className="btn" download>JSON</a>
           {e.status !== "draft" && <Link href={`/teacher/exams/${id}/results`} className="btn">Results</Link>}
         </> : undefined} />
       <Flash ok={sp.ok} err={sp.err} />
@@ -69,10 +75,7 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
       <form action={saveExam} className="card mb-6 space-y-4">
         <h2 className="text-lg font-semibold">Settings</h2>
         {!isNew && <input type="hidden" name="id" value={id} />}
-        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-          <Field label="Title"><input name="title" defaultValue={e?.title} className="input" required maxLength={160} autoFocus={isNew} /></Field>
-          <Field label="Type"><select name="kind" defaultValue={e?.kind ?? "exam"} className="input"><option value="exam">Exam</option><option value="quiz">Quiz</option></select></Field>
-        </div>
+        <Field label="Title"><input name="title" defaultValue={e?.title} className="input" required maxLength={160} autoFocus={isNew} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Subject"><input name="subject" defaultValue={e?.subject ?? ""} className="input" maxLength={80} /></Field>
           <Field label="Chapter / topic"><input name="topic" defaultValue={e?.topic ?? ""} className="input" maxLength={120} /></Field>
@@ -112,14 +115,53 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
 
       {e && (
         <>
-          <Section title="Questions">
-            {locked && <div className="mb-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">Students have already attempted this exam. Saving changes creates a new version for future attempts; past answers, marks and results stay exactly as they were.</div>}
-            <form action={saveQuestions} className="space-y-4">
-              <input type="hidden" name="id" value={id} />
-              <QuestionEditor initial={questions} />
-              <SubmitButton>Save questions</SubmitButton>
+          <Section title={`Questions (${questions.length})`}>
+            {locked && <div className="mb-3 rounded-2xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">Students have already attempted this exam. Changing questions creates a new version for future attempts; past answers, marks and results stay exactly as they were.</div>}
+
+            <form action={fillExamFromBank} className="card mb-4 space-y-3">
+              <input type="hidden" name="exam" value={id} />
+              <div>
+                <h3 className="font-semibold">Add questions from the bank</h3>
+                <p className="text-sm text-muted">Say how many questions this exam needs. If the bank has more than that, {questions.length ? "more are" : "they are"} picked at random from the matching ones. Every student gets the same questions. The bank has {bankTotal} question{bankTotal === 1 ? "" : "s"}.</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <Field label="Questions the exam needs"><input name="total" type="number" min={1} max={300} defaultValue={questions.length || 20} className="input" required /></Field>
+                <Field label="Subject"><select name="subject" className="input"><option value="">Any</option>{subjects.map((x) => <option key={x}>{x}</option>)}</select></Field>
+                <Field label="Chapter (optional)"><input name="chapter" className="input" maxLength={120} placeholder="Exact chapter name" /></Field>
+                <Field label="Difficulty"><select name="difficulty" className="input"><option value="">Any</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></Field>
+              </div>
+              <SubmitButton>{questions.length ? "Fill up to this number" : "Pick questions"}</SubmitButton>
             </form>
+
+            {questions.length === 0 ? <div className="card text-sm text-muted">No questions yet. Use the box above, or <Link className="link" href={`/teacher/exams/${id}/bank`}>choose by hand</Link>. To add new questions to the bank, open <Link className="link" href="/teacher/bank">Question bank</Link>.</div> : (
+              <>
+                <ol className="space-y-2">
+                  {questions.map((q, i) => (
+                    <li key={i} className="card !p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 whitespace-pre-wrap text-sm font-medium"><span className="mr-2 text-muted">{i + 1}.</span>{q.body}</p>
+                        <form action={removeExamQuestion} className="shrink-0"><input type="hidden" name="id" value={id} /><input type="hidden" name="at" value={i} /><ConfirmButton message="Remove this question from the exam? It stays in the bank." className="btn-ghost">Remove</ConfirmButton></form>
+                      </div>
+                      <p className="mt-1 text-xs text-muted">{q.options.length} options · answer {optionLabel(q.labelStyle, q.correct)} · {q.marks} mark{q.marks === 1 ? "" : "s"}</p>
+                    </li>
+                  ))}
+                </ol>
+                <form action={removeExamQuestion} className="mt-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="all" value="1" /><ConfirmButton message="Remove ALL questions from this exam? They stay in the bank." className="btn-ghost">Remove all questions</ConfirmButton></form>
+              </>
+            )}
           </Section>
+
+          {questions.length > 0 && (
+            <div className="card mt-6 space-y-2">
+              <h3 className="font-semibold">Get exam questions as JSON for Learivo</h3>
+              {finished ? (
+                <>
+                  <p className="text-sm text-muted">The exam is over. Copy the questions and import them into Learivo (Add questions, Paste JSON) so students can practise them there.</p>
+                  <div className="flex flex-wrap gap-2"><CopyButton text={learivoJson} label="Copy JSON for Learivo" /><a className="btn btn-sm" href={`/teacher/exams/${id}/json`} download>Download file</a></div>
+                </>
+              ) : <p className="text-sm text-muted">Available when the exam time is over (or the exam is archived).</p>}
+            </div>
+          )}
 
           <div className="card mt-6 flex flex-wrap items-center gap-3">
             {e.status !== "published" ? (

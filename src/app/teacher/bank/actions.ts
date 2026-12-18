@@ -25,8 +25,10 @@ export async function importToBank(formData: FormData) {
   if (!r.questions.length) flash(path, "err", "No questions found. Paste the JSON from the AI.");
   const rows = r.questions.map((q) => ({
     body: q.body, statements: q.statements, options: q.options, correct: q.correct, marks: q.marks,
-    explanation: q.explanation || null, label_style: q.labelStyle, difficulty: meta.data.difficulty,
-    subject: meta.data.subject, chapter: meta.data.chapter, tags,
+    explanation: q.explanation || null, label_style: q.labelStyle, difficulty: q.difficulty ?? meta.data.difficulty,
+    // Details inside the JSON (Learivo format) win over the form; the form fills the gaps.
+    subject: q.subject ?? meta.data.subject, chapter: q.chapter ?? meta.data.chapter,
+    tags: [...new Set([...(q.tags ?? []), ...tags])].slice(0, 10),
   }));
   const { error } = await supabase.from("bank_questions").insert(rows);
   if (error) flash(path, "err", friendly(error));
@@ -130,4 +132,34 @@ export async function blueprintToExam(formData: FormData) {
     flash(path, "err", `Not enough questions (${short.join(", ")}). Add more to the bank or lower the numbers.`);
   }
   await appendToExam(supabase, exam, picked);
+}
+
+/**
+ * "The exam needs N questions": picks random questions from the bank (matching the filters, never ones already in the exam)
+ * until the exam has N. The picked questions are stored in the exam once, so every student gets the same paper.
+ */
+export async function fillExamFromBank(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const exam = UUID.parse(formData.get("exam"));
+  const path = `/teacher/exams/${exam}`;
+  const total = Math.floor(Number(formData.get("total")) || 0);
+  if (total < 1 || total > 300) flash(path, "err", "Enter how many questions the exam needs (1 to 300).");
+  const subject = String(formData.get("subject") ?? "").trim().slice(0, 80);
+  const chapter = String(formData.get("chapter") ?? "").trim().slice(0, 120);
+  const diff = DIFF.safeParse(formData.get("difficulty"));
+  const cur = await loadExamQuestions(supabase, exam);
+  if (!cur) flash("/teacher/exams", "err", "Exam not found.");
+  const have = cur!.questions.length;
+  const need = total - have;
+  if (need <= 0) flash(path, "err", `This exam already has ${have} question${have === 1 ? "" : "s"}. Remove some first, or raise the number.`);
+  let q = supabase.from("bank_questions").select("*").limit(2000);
+  if (subject) q = q.eq("subject", subject);
+  if (chapter) q = q.eq("chapter", chapter);
+  if (diff.success) q = q.eq("difficulty", diff.data);
+  const { data } = await q;
+  const used = new Set(cur!.questions.map((x) => x.body));
+  const pool = (data ?? []).filter((b: any) => !used.has(b.body));
+  if (pool.length < need) flash(path, "err", `The bank has only ${pool.length} matching question${pool.length === 1 ? "" : "s"} but ${need} more ${need === 1 ? "is" : "are"} needed. Add more questions to the bank or lower the number.`);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  await appendToExam(supabase, exam, pool.slice(0, need));
 }

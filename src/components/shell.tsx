@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Bell, LogOut, Search } from "lucide-react";
+import { Bell, ExternalLink, LogOut, Pin, Search } from "lucide-react";
 import { Nav } from "@/components/nav";
 import { ThemeToggle } from "@/components/client";
 import { Logo } from "@/components/logo";
@@ -10,9 +10,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export async function Shell({
   role, name, supabase, userId, children,
 }: { role: "teacher" | "student"; name: string; supabase: SupabaseClient; userId: string; children: ReactNode }) {
-  const [{ count }, { data: settings }] = await Promise.all([
+  const [{ count }, { data: settings }, { data: pinned }] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("read_at", null),
     supabase.from("settings").select("tuition_name").maybeSingle(),
+    supabase.from("notices").select("id, title, body, link_url").eq("pinned", true).lte("publish_at", new Date().toISOString()).order("publish_at", { ascending: false }).limit(3),
   ]);
   const base = role === "teacher" ? "/teacher" : "/student";
 
@@ -51,7 +52,29 @@ export async function Shell({
       <div className="flex flex-1">
         <Nav role={role} />
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none px-4 pb-28 pt-6 sm:px-6 md:px-8 md:pb-12">
-          <div className="fade-in mx-auto max-w-6xl">{children}</div>
+          <div className="fade-in mx-auto max-w-6xl">
+            {(pinned ?? []).length > 0 && (
+              <section aria-label="Pinned notices" className="no-print mb-6 space-y-2">
+                {(pinned ?? []).map((n) => (
+                  <div key={n.id} className="relative overflow-hidden rounded-3xl border border-amber/50 p-4 shadow-pop backdrop-blur-xl" style={{ background: "linear-gradient(135deg, rgb(var(--amber) / 0.28), rgb(var(--pink) / 0.16))" }}>
+                    <div className="flex items-start gap-3">
+                      <span className="chip chip-solid hue-amber h-10 w-10 !rounded-2xl"><Pin size={18} fill="currentColor" aria-hidden /></span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-amber">Pinned notice</div>
+                        <div className="font-semibold">{n.title}</div>
+                        {n.body ? <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap text-sm text-ink/80">{n.body}</p> : null}
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Link href={`${base}/notices`} className="btn btn-sm">All notices</Link>
+                          {n.link_url ? <a href={n.link_url} target="_blank" rel="noopener noreferrer" className="btn btn-sm"><ExternalLink size={14} aria-hidden /> Open link</a> : null}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
+            {children}
+          </div>
         </main>
       </div>
     </div>

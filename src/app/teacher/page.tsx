@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BookPlus, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
-import { Empty, MiniBars, PageHeader, Section, Stat } from "@/components/ui";
+import { Avatar, Empty, MiniBars, PageHeader, Section, Stat } from "@/components/ui";
 import { fmtDateTime, timeAgo } from "@/lib/time";
 import { fmtMarks, taka } from "@/lib/utils";
 import { totalsByVersion } from "@/lib/data";
@@ -61,6 +61,9 @@ export default async function TeacherToday() {
     : { data: [] as any[] };
   const nameOf = new Map((topNames ?? []).map((p: any) => [p.id, p.full_name]));
   const topDues = topIds.map((d) => ({ label: nameOf.get(d.student_id) ?? "Student", value: Number(d.outstanding), tone: "bad" as const }));
+
+  // One student only: show them directly, no need to dig through lists.
+  const { data: only } = active === 1 ? await supabase.from("profiles").select("id, full_name").eq("role", "student").eq("status", "active").maybeSingle() : { data: null };
 
   const nothingToDo = !pendingProblems && !pendingHw && closing.length === 0;
 
@@ -150,6 +153,20 @@ export default async function TeacherToday() {
         <Section title="Top dues" action={<Link href="/teacher/fees" className="link text-sm">All fees</Link>}>
           <div className="card">
             <MiniBars label="Students with highest outstanding fees" data={topDues} format={taka} />
+          </div>
+        </Section>
+      )}
+
+      {only && (
+        <Section title="Your student">
+          <div className="card flex flex-wrap items-center gap-3">
+            <Avatar name={only.full_name} />
+            <div className="min-w-0 flex-1"><div className="truncate font-semibold">{only.full_name}</div><div className="text-xs text-muted">Everything for this student, one tap away.</div></div>
+            <div className="flex flex-wrap gap-2">
+              <Link className="btn btn-sm" href={`/teacher/students/${only.id}`}>Profile</Link>
+              <Link className="btn btn-sm" href={`/teacher/students/${only.id}/report`}>Progress report</Link>
+              <Link className="btn btn-sm" href={`/teacher/fees/student/${only.id}`}>Fees</Link>
+            </div>
           </div>
         </Section>
       )}

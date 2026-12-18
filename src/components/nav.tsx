@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BarChart3, Bookmark, BookOpen, CalendarDays, Database, ClipboardCheck, FileQuestion, GraduationCap, Home, Library, ListTree, Megaphone,
-  MessageCircleQuestion, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Trophy, Users, Wallet, X, type LucideIcon,
+  MessageCircleQuestion, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, Trophy, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ const TEACHER_GROUPS: Group[] = [
     { href: "/teacher/homework", label: "Homework", icon: ClipboardCheck },
   ] },
   { title: "Assess", items: [
-    { href: "/teacher/exams", label: "Quiz & Exams", icon: GraduationCap },
+    { href: "/teacher/exams", label: "Exams", icon: GraduationCap },
     { href: "/teacher/bank", label: "Question Bank", icon: Database },
     { href: "/teacher/results", label: "Results", icon: Trophy },
     { href: "/teacher/reports", label: "Reports", icon: BarChart3 },
@@ -48,9 +48,10 @@ const STUDENT_GROUPS: Group[] = [
     { href: "/student/library", label: "My Notes", icon: BookOpen },
   ] },
   { title: "Practice", items: [
-    { href: "/student/exams", label: "Quiz & Exams", icon: GraduationCap },
+    { href: "/student/exams", label: "Exams", icon: GraduationCap },
     { href: "/student/homework", label: "Homework", icon: ClipboardCheck },
     { href: "/student/results", label: "My Results", icon: Trophy },
+    { href: "/student/mistakes", label: "Mistake Notebook", icon: NotebookPen },
     { href: "/student/problems", label: "Problem Box", icon: FileQuestion },
   ] },
   { title: "Account", items: [

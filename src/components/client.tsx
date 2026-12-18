@@ -87,7 +87,9 @@ type PickStudent = { id: string; name: string; code: string };
 export function AssignPicker({
   groups, students, selected = [], dynamicAll, name = "targets",
 }: { groups: PickGroup[]; students: PickStudent[]; selected?: string[]; dynamicAll: boolean; name?: string }) {
-  const [sel, setSel] = useState<Set<string>>(new Set(selected));
+  // With only one student there is nobody else to choose, so a new item starts assigned to that student.
+  const only = selected.length === 0 && students.length === 1 ? ["student:" + students[0].id] : selected;
+  const [sel, setSel] = useState<Set<string>>(new Set(only));
   const [q, setQ] = useState("");
   const toggle = (v: string, on: boolean) =>
     setSel((s) => {

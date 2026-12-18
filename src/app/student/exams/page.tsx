@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { requireStudent, type Row } from "@/lib/auth";
-import { ChevronRight, ClipboardList, Timer } from "lucide-react";
+import { ChevronRight, ClipboardList } from "lucide-react";
 import { Empty, PageHeader, StatusBadge } from "@/components/ui";
 import { examState, fmtDateTime } from "@/lib/time";
 
-export const metadata = { title: "Quiz & Exams" };
+export const metadata = { title: "Exams" };
 export const dynamic = "force-dynamic";
 
 export default async function StudentExams() {
@@ -26,8 +26,8 @@ export default async function StudentExams() {
 
   return (
     <>
-      <PageHeader title="Quiz & Exams" />
-      {list.length === 0 ? <Empty title="No exams yet" hint="When your teacher assigns a quiz or exam, it will appear here." /> : (
+      <PageHeader title="Exams" />
+      {list.length === 0 ? <Empty title="No exams yet" hint="When your teacher assigns an exam, it will appear here." /> : (
         <div className="space-y-6">
           {groups.filter(([, l]) => l.length).map(([label, l]) => (
             <section key={label}>
@@ -35,10 +35,10 @@ export default async function StudentExams() {
               <ul className="stagger grid gap-3 sm:grid-cols-2">
                 {l.map((e) => (
                   <li key={e.id}><Link href={`/student/exams/${e.id}`} className="card card-hover flex h-full items-center gap-3 !p-4">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">{e.kind === "quiz" ? <Timer size={20} aria-hidden /> : <ClipboardList size={20} aria-hidden />}</span>
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand"><ClipboardList size={20} aria-hidden /></span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2"><span className="truncate font-semibold">{e.title}</span></div>
-                      <div className="truncate text-xs text-muted"><span className="capitalize">{e.kind}</span>{e.subject ? ` · ${e.subject}` : ""}{e.duration_minutes ? ` · ${e.duration_minutes} min` : ""}</div>
+                      <div className="truncate text-xs text-muted">{e.subject ?? "Exam"}{e.duration_minutes ? ` · ${e.duration_minutes} min` : ""}</div>
                       <div className="truncate text-xs text-muted">{e.window_start ? `${fmtDateTime(e.window_start)} to ${fmtDateTime(e.window_end)}` : "Take it any time"}</div>
                     </div>
                     {resume.has(e.id) ? <span className="badge badge-warn">Resume</span> : finished.has(e.id) ? <StatusBadge status="submitted" /> : <StatusBadge status={e.state} />}
