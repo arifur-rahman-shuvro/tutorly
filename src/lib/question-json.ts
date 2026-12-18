@@ -83,8 +83,8 @@ export function parseJsonQuestions(text: string): JsonImportResult {
     const typeRaw = typeof item.type === "string" ? item.type.trim().toLowerCase().replace(/[\s-]+/g, "_") : "";
     if (typeRaw && typeRaw !== "sba" && typeRaw !== "single_choice" && typeRaw !== "single_best_answer") return fail(`type "${typeRaw}" is not supported. Use single best answer (sba) or single_choice.`);
     const bodyRaw = item.question ?? item.stem ?? item.body ?? item.text ?? item.q;
-    const body = typeof bodyRaw === "string" ? bodyRaw.trim() : "";
-    if (!body) return fail('missing "question" text.');
+    const bodyText = typeof bodyRaw === "string" ? bodyRaw.trim() : "";
+    if (!bodyText) return fail('missing "question" text.');
 
     // options: a list, or an object like {"A": "...", "B": "..."}
     let opts: unknown = item.options;
@@ -115,6 +115,13 @@ export function parseJsonQuestions(text: string): JsonImportResult {
       statements = (item.statements as string[]).map((s) => s.replace(STATEMENT_LABEL, "").trim());
       if (statements.length > 8) return fail("has more than 8 statements.");
       if (statements.some((s) => !s)) return fail("has an empty statement.");
+    }
+
+    // A Learivo export shows the statements inside the stem too; take them out again so nothing is shown twice.
+    let body = bodyText;
+    if (statements.length) {
+      const tail = "\n" + statements.map((st, i) => `${["i", "ii", "iii", "iv", "v", "vi", "vii", "viii"][i]}. ${st}`).join("\n");
+      if (body.endsWith(tail)) body = body.slice(0, -tail.length);
     }
 
     const ansRaw = item.answer ?? item.correct_answer ?? item.correct;

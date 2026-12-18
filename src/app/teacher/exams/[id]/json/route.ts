@@ -16,7 +16,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (me?.role !== "teacher") return new NextResponse("Forbidden", { status: 403 });
   const data = await loadExamQuestions(supabase, id);
   if (!data) return new NextResponse("Not found", { status: 404 });
-  const body = toLearivo(data.questions, { subject: data.exam.subject, chapter: data.exam.topic, examName: data.exam.title });
+  const body = toLearivo(data.questions);
   const safe = data.exam.title.replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "-") || "exam";
   return new NextResponse(body, {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="${safe}-learivo.json"`, "cache-control": "no-store" },

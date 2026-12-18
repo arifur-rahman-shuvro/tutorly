@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
 import { Field, Flash, PageHeader, Section, StatusBadge } from "@/components/ui";
 import { AssignPicker, ConfirmButton, CopyButton, SubmitButton } from "@/components/client";
-import { toLearivo } from "@/lib/learivo";
+import { learivoWarnings, toLearivo } from "@/lib/learivo";
 import { optionLabel } from "@/lib/labels";
 import { pickerData, selectedTargets } from "@/lib/data";
 import { examState, toLocalInput } from "@/lib/time";
@@ -58,7 +58,8 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
   }
   const locked = attemptCount > 0;
   const finished = !!e && (e.status === "archived" || (e.status === "published" && !!e.window_end && examState(e) === "closed"));
-  const learivoJson = e && questions.length ? toLearivo(questions, { subject: e.subject, chapter: e.topic, examName: e.title, examYear: e.window_end ? new Date(e.window_end).getFullYear() : null }) : "";
+  const learivoJson = e && questions.length ? toLearivo(questions) : "";
+  const tooManyOptions = learivoWarnings(questions);
 
   return (
     <>
@@ -156,7 +157,8 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
               <h3 className="font-semibold">Get exam questions as JSON for Learivo</h3>
               {finished ? (
                 <>
-                  <p className="text-sm text-muted">The exam is over. Copy the questions and import them into Learivo (Add questions, Paste JSON) so students can practise them there.</p>
+                  <p className="text-sm text-muted">The exam is over. This copies the exam&apos;s questions exactly as they are (nothing added, removed or changed). Import them into Learivo with Add questions, Paste JSON.</p>
+                  {tooManyOptions.length > 0 && <p className="rounded-2xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">Learivo accepts at most 5 options. Question{tooManyOptions.length === 1 ? "" : "s"} {tooManyOptions.join(", ")} {tooManyOptions.length === 1 ? "has" : "have"} more, so Learivo will not import {tooManyOptions.length === 1 ? "it" : "them"}. They are copied unchanged.</p>}
                   <div className="flex flex-wrap gap-2"><CopyButton text={learivoJson} label="Copy JSON for Learivo" /><a className="btn btn-sm" href={`/teacher/exams/${id}/json`} download>Download file</a></div>
                 </>
               ) : <p className="text-sm text-muted">Available when the exam time is over (or the exam is archived).</p>}

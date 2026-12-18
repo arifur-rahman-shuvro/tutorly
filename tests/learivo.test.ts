@@ -1,38 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fitOptions, toLearivo } from "../src/lib/learivo.ts";
+import { learivoWarnings, toLearivo } from "../src/lib/learivo.ts";
 import { parseJsonQuestions } from "../src/lib/question-json.ts";
 import { buildPrompt, DEFAULT_SPEC } from "../src/lib/ai-prompt.ts";
 
-test("toLearivo produces Learivo's import shape", () => {
-  const j = JSON.parse(toLearivo([{ body: "2+2?", options: ["3", "4", "5"], correct: 1, explanation: "Because", statements: [] }], { subject: "Math", examYear: 2026 }));
+test("toLearivo copies questions exactly, adds nothing", () => {
+  const q = { body: "  2+2?  ", options: ["3", " 4", "5"], correct: 1, explanation: "Because  ", statements: [], marks: 2 };
+  const j = JSON.parse(toLearivo([q]));
   assert.equal(j.format, "learivo-questions");
-  assert.equal(j.version, 1);
-  assert.equal(j.questions[0].type, "sba");
-  assert.equal(j.questions[0].stem, "2+2?");
-  assert.deepEqual(j.questions[0].options.map((o: any) => o.correct), [false, true, false]);
-  assert.equal(j.questions[0].subject, "Math");
-  assert.equal(j.questions[0].examYear, 2026);
+  const r = j.questions[0];
+  assert.equal(r.stem, "  2+2?  ");
+  assert.deepEqual(r.options.map((o: any) => o.text), ["3", " 4", "5"]);
+  assert.deepEqual(r.options.map((o: any) => o.correct), [false, true, false]);
+  assert.equal(r.explanation, "Because  ");
+  assert.deepEqual(Object.keys(r).sort(), ["explanation", "marks", "options", "stem", "type"]);
 });
 
-test("statements are folded into the stem", () => {
+test("statements stay in their own list and are also shown in the stem", () => {
   const j = JSON.parse(toLearivo([{ body: "Which are true?", options: ["i ও ii", "ii ও iii"], correct: 0, explanation: "", statements: ["a", "b"] }]));
-  assert.match(j.questions[0].stem, /i\. a\nii\. b/);
+  assert.deepEqual(j.questions[0].statements, ["a", "b"]);
+  assert.match(j.questions[0].stem, /^Which are true\?\ni\. a\nii\. b$/);
 });
 
-test("more than 5 options keeps the correct one", () => {
-  const f = fitOptions(["a", "b", "c", "d", "e", "f", "g"], 6);
-  assert.equal(f.options.length, 5);
-  assert.equal(f.options[f.correct], "g");
+test("questions with more than 5 options are not altered, only reported", () => {
+  const opts = ["a", "b", "c", "d", "e", "f", "g"];
+  const j = JSON.parse(toLearivo([{ body: "Q", options: opts, correct: 6, explanation: "", statements: [] }]));
+  assert.equal(j.questions[0].options.length, 7);
+  assert.deepEqual(learivoWarnings([{ body: "Q", options: opts, correct: 6, explanation: "", statements: [] }, { body: "R", options: ["x", "y"], correct: 0, explanation: "", statements: [] }]), [1]);
 });
 
-test("Tutorly can read its own Learivo export back", () => {
-  const text = toLearivo([{ body: "Q?", options: ["x", "y", "z", "w"], correct: 2, explanation: "e", statements: [] }], { subject: "S", chapter: "C" });
+test("Tutorly can read its own Learivo export back with the same answer", () => {
+  const text = toLearivo([{ body: "Q?", options: ["x", "y", "z", "w"], correct: 2, explanation: "e", statements: [] }]);
   const r = parseJsonQuestions(text);
   assert.deepEqual(r.errors, []);
   assert.equal(r.questions[0].correct, 2);
-  assert.equal(r.questions[0].subject, "S");
-  assert.equal(r.questions[0].chapter, "C");
+  assert.equal(r.questions[0].options[2], "z");
 });
 
 test("Learivo-style AI replies import, with difficulty and tags", () => {
@@ -75,4 +77,12 @@ test("single-only prompt leaves statements out", () => {
   const p = buildPrompt({ ...DEFAULT_SPEC, types: ["single"] });
   assert.match(p, /Write only single-answer questions/);
   assert.doesNotMatch(p, /বহুপদী সমাপ্তিসূচক\): a "question" stem/);
+});
+
+test("a Learivo export of a multi-statement question reads back without duplicated statements", () => {
+  const text = toLearivo([{ body: "Which are true?", options: ["i ও ii", "ii ও iii"], correct: 1, explanation: "", statements: ["a", "b", "c"] }]);
+  const r = parseJsonQuestions(text);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.questions[0].body, "Which are true?");
+  assert.deepEqual(r.questions[0].statements, ["a", "b", "c"]);
 });
