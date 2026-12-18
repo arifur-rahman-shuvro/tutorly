@@ -26,7 +26,7 @@ export default async function StudentFees() {
             <div className="mt-1 text-sm text-muted">{taka(r.net_fee)} per month · {r.months} month{r.months === 1 ? "" : "s"} charged</div>
             <div className="mt-3 flex items-end justify-between">
               <div className="text-xs text-muted">Paid {taka(r.paid)} of {taka(r.charged)}</div>
-              <div className={`text-xl font-semibold ${Number(r.outstanding) > 0 ? "text-red-600" : ""}`}>{Number(r.outstanding) > 0 ? `${taka(r.outstanding)} due` : Number(r.outstanding) < 0 ? `${taka(-Number(r.outstanding))} advance` : "All paid"}</div>
+              <div className={`text-xl font-semibold ${Number(r.outstanding) > 0 ? "text-bad" : ""}`}>{Number(r.outstanding) > 0 ? `${taka(r.outstanding)} due` : Number(r.outstanding) < 0 ? `${taka(-Number(r.outstanding))} advance` : "All paid"}</div>
             </div>
           </div>
         ))}

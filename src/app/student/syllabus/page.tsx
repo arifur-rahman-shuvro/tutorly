@@ -1,5 +1,6 @@
 import { requireStudent } from "@/lib/auth";
-import { Empty, PageHeader } from "@/components/ui";
+import { Check, Circle } from "lucide-react";
+import { Empty, PageHeader, Ring } from "@/components/ui";
 import { fmtDate } from "@/lib/time";
 import { Flash } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
@@ -38,21 +39,23 @@ export default async function StudentSyllabus({ searchParams }: { searchParams: 
           const pct = total ? Math.round((done / total) * 100) : 0;
           return (
             <section key={b.id}>
-              <h2 className="font-serif text-lg font-semibold">{cname.get(b.course_id) ?? "Course"} <span className="text-sm font-normal text-muted">· {b.name}</span></h2>
-              <div className="my-2 flex items-center gap-3">
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-[rgb(var(--brand))]" style={{ width: `${pct}%` }} /></div>
-                <span className="text-sm text-muted">{done}/{total} · {pct}%</span>
+              <div className="glass mb-3 flex items-center gap-4 rounded-3xl p-4 sm:p-5">
+                <Ring value={pct} label="Syllabus covered" />
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold">{cname.get(b.course_id) ?? "Course"}</h2>
+                  <p className="text-sm text-muted">{b.name} · {done} of {total} topics covered</p>
+                </div>
               </div>
               <div className="space-y-3">
                 {chs.map((ch) => (
                   <div key={ch.id} className="card-flat">
-                    <div className="border-b border-line px-4 py-2 font-medium">{ch.title}</div>
+                    <div className="border-b border-line bg-sunken/60 px-4 py-2.5 text-sm font-semibold">{ch.title}</div>
                     <ul className="divide-y divide-line">
                       {[...ch.topics].sort((a: any, c: any) => a.position - c.position).map((t: any) => (
                         <li key={t.id} className="text-sm">
                           <details>
                             <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 px-4 py-2">
-                              <span aria-hidden className={covered.has(t.id) ? "text-[rgb(var(--brand))]" : "text-muted"}>{covered.has(t.id) ? "✓" : "○"}</span>
+                              <span aria-hidden className={covered.has(t.id) ? "grid h-6 w-6 place-items-center rounded-full bg-brand text-brand-ink" : "grid h-6 w-6 place-items-center rounded-full border border-line text-transparent"}>{covered.has(t.id) ? <Check size={14} strokeWidth={3} /> : <Circle size={1} />}</span>
                               <span className={`min-w-0 flex-1 ${covered.has(t.id) ? "" : "text-muted"}`}>{t.title}</span>
                               <span className="sr-only">{covered.has(t.id) ? "covered" : "not covered yet"}</span>
                               {noteOf.get(t.id)?.needs_revision ? <span className="badge badge-warn shrink-0">Revise</span> : noteOf.get(t.id)?.note ? <span className="badge shrink-0">Note</span> : null}

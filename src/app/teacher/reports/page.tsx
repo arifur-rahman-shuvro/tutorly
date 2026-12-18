@@ -62,7 +62,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <td className="px-4 py-2"><Link href={`/teacher/students/${m.student_id}/report`} className="font-medium hover:underline">{m.profiles.full_name}</Link><div className="text-xs text-muted">{m.profiles.student_code}</div></td>
                     <td className="px-2 py-2 text-right">{ex.length ? `${Math.round(ex.reduce((x, y) => x + y, 0) / ex.length)}%` : "—"}</td>
                     <td className="px-2 py-2 text-right">{hwCount.get(m.student_id)?.size ?? 0} done</td>
-                    <td className={`px-4 py-2 text-right ${d && Number(d.outstanding) > 0 ? "font-semibold text-red-600" : ""}`}>{d ? (Number(d.outstanding) > 0 ? taka(d.outstanding) : "—") : "no fee"}</td>
+                    <td className={`px-4 py-2 text-right ${d && Number(d.outstanding) > 0 ? "font-semibold text-bad" : ""}`}>{d ? (Number(d.outstanding) > 0 ? taka(d.outstanding) : "—") : "no fee"}</td>
                   </tr>
                 );
               })}

@@ -64,7 +64,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                     <td className="px-4 py-2"><Link href={`/teacher/fees/student/${r.student_id}`} className="font-medium hover:underline">{who.get(r.student_id)?.full_name}</Link><div className="text-xs text-muted">{who.get(r.student_id)?.student_code}</div></td>
                     <td className="px-2 py-2">{gname.get(r.group_id)}</td>
                     <td className="px-2 py-2 text-right">{taka(r.net_fee)}</td><td className="px-2 py-2 text-right">{taka(r.charged)}</td><td className="px-2 py-2 text-right">{taka(r.paid)}</td>
-                    <td className={`px-4 py-2 text-right font-semibold ${Number(r.outstanding) > 0 ? "text-red-600" : ""}`}>{Number(r.outstanding) < 0 ? `${taka(-Number(r.outstanding))} advance` : taka(r.outstanding)}</td>
+                    <td className={`px-4 py-2 text-right font-semibold ${Number(r.outstanding) > 0 ? "text-bad" : ""}`}>{Number(r.outstanding) < 0 ? `${taka(-Number(r.outstanding))} advance` : taka(r.outstanding)}</td>
                   </tr>
                 ))}
               </tbody>

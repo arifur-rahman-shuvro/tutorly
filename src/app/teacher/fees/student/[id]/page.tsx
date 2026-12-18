@@ -59,7 +59,7 @@ export default async function StudentFeePage({ params, searchParams }: PageProps
                   <div key={f.id} className="card space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="font-semibold">{gname.get(f.group_id)}</div>
-                      {d ? <div className={`text-sm font-semibold ${Number(d.outstanding) > 0 ? "text-red-600" : ""}`}>{Number(d.outstanding) > 0 ? `${taka(d.outstanding)} due` : Number(d.outstanding) < 0 ? `${taka(-Number(d.outstanding))} advance` : "All paid"} <span className="font-normal text-muted">· charged {taka(d.charged)}, paid {taka(d.paid)}</span></div> : null}
+                      {d ? <div className={`text-sm font-semibold ${Number(d.outstanding) > 0 ? "text-bad" : ""}`}>{Number(d.outstanding) > 0 ? `${taka(d.outstanding)} due` : Number(d.outstanding) < 0 ? `${taka(-Number(d.outstanding))} advance` : "All paid"} <span className="font-normal text-muted">· charged {taka(d.charged)}, paid {taka(d.paid)}</span></div> : null}
                     </div>
                     <FeeForm group={f.group_id} f={f} label="Update" />
                     <form action={removeFee}><input type="hidden" name="student" value={id} /><input type="hidden" name="group" value={f.group_id} /><ConfirmButton message="Remove this fee? Only possible if there are no payments." className="btn-ghost">Remove fee</ConfirmButton></form>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CalendarClock, ClipboardCheck, GraduationCap, MessageCirclePlus } from "lucide-react";
 import { requireStudent, type Row } from "@/lib/auth";
-import { Empty, Section, Stat, StatusBadge } from "@/components/ui";
+import { Empty, ProgressBar, Section, Stat, StatusBadge } from "@/components/ui";
 import { examState, fmtDateTime, timeAgo } from "@/lib/time";
 import { fmtMarks } from "@/lib/utils";
 
@@ -17,6 +17,22 @@ export default async function StudentHome() {
     supabase.from("notices").select("id, title, body, pinned, publish_at").order("pinned", { ascending: false }).order("publish_at", { ascending: false }).limit(3),
     supabase.rpc("my_attempts"),
   ]);
+
+  const { data: mem } = await supabase.from("group_members").select("groups(id, name, course_id)").eq("student_id", profile.id).is("left_at", null);
+  const batches = ((mem ?? []) as any[]).map((m) => m.groups).filter((g) => g?.course_id);
+  let progress: { id: string; name: string; done: number; total: number }[] = [];
+  if (batches.length) {
+    const courseIds = [...new Set(batches.map((b) => b.course_id))];
+    const [{ data: chs }, { data: prog }] = await Promise.all([
+      supabase.from("chapters").select("course_id, topics(id)").in("course_id", courseIds),
+      supabase.from("topic_progress").select("group_id, topic_id").in("group_id", batches.map((b) => b.id)),
+    ]);
+    progress = batches.map((b) => ({
+      id: b.id, name: b.name,
+      total: ((chs ?? []) as any[]).filter((c) => c.course_id === b.course_id).reduce((n, c) => n + c.topics.length, 0),
+      done: ((prog ?? []) as any[]).filter((p) => p.group_id === b.id).length,
+    })).filter((p) => p.total > 0);
+  }
 
   const done = new Set((subs.data ?? []).map((s) => s.homework_id));
   const pendingHw = (homework.data ?? []).filter((h) => !done.has(h.id)).slice(0, 4);
@@ -47,6 +63,23 @@ export default async function StudentHome() {
         <Stat icon={ClipboardCheck} label="Homework due" value={pendingHw.length} tone={pendingHw.length ? "warn" : undefined} href="/student/homework" />
         <Stat icon={CalendarClock} label="Upcoming exams" value={upcoming.length} />
       </div>
+
+      {progress.length > 0 && (
+        <Section title="Your syllabus progress" action={<Link href="/student/syllabus" className="link text-sm">Open syllabus</Link>}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {progress.map((p) => {
+              const pc = Math.round((p.done / p.total) * 100);
+              return (
+                <Link key={p.id} href="/student/syllabus" className="card card-hover block">
+                  <div className="mb-2 flex items-center justify-between gap-2"><span className="truncate font-semibold">{p.name}</span><span className="text-sm font-semibold tabular-nums text-brand">{pc}%</span></div>
+                  <ProgressBar value={pc} />
+                  <div className="mt-1.5 text-xs text-muted">{p.done} of {p.total} topics covered</div>
+                </Link>
+              );
+            })}
+          </div>
+        </Section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Available exams" action={<Link href="/student/exams" className="link text-sm">All exams</Link>}>

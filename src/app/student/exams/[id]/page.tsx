@@ -52,14 +52,14 @@ export default async function StudentExam({ params, searchParams }: PageProps<{ 
       <PageHeader title={exam.title} subtitle={<StatusBadge status={state} />} />
       <Flash ok={sp.ok} err={sp.err} />
 
-      {practiceOnly && <div className="mb-4 rounded-lg border border-brand/30 bg-brand/10 px-3 py-2 text-sm">The competitive window has ended. You can practise as often as you like. Practice never changes the leaderboard or official results.</div>}
+      {practiceOnly && <div className="mb-4 rounded-2xl border border-brand/30 bg-brand/10 px-4 py-3 text-sm">The competitive window has ended. You can practise as often as you like. Practice never changes the leaderboard or official results.</div>}
 
-      <div className="card mb-6">
-        <dl className="grid gap-3 sm:grid-cols-2">
+      <div className="glass mb-6 rounded-3xl p-5 shadow-pop sm:p-6">
+        <dl className="grid gap-4 sm:grid-cols-2">
           {rows.map(([k, v]) => <div key={k}><dt className="text-xs font-medium uppercase tracking-wide text-muted">{k}</dt><dd className="mt-0.5 text-sm font-medium">{v}</dd></div>)}
         </dl>
         {exam.instructions ? <div className="mt-4 border-t border-line pt-4"><div className="text-xs font-medium uppercase tracking-wide text-muted">Instructions</div><p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{exam.instructions}</p></div> : null}
-        <div className="mt-5">{cta}</div>
+        <div className="mt-6 [&_.btn]:btn-lg">{cta}</div>
       </div>
 
       {board && board.length > 0 && (
@@ -67,7 +67,7 @@ export default async function StudentExam({ params, searchParams }: PageProps<{ 
           <ol className="card-flat divide-y divide-line">
             {(board as Row[]).map((r) => (
               <li key={r.attempt_id} className={cn("flex items-center gap-3 px-4 py-2.5", r.is_me && "bg-brand/10")}>
-                <span className="w-8 font-serif text-lg font-semibold">{r.rank}</span>
+                <span className="w-8 text-lg font-semibold tabular-nums">{r.rank}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{r.student_name}{r.is_me ? " (you)" : ""}</span>
                 <span className="text-sm text-muted">{fmtDuration(r.time_taken_s)}</span>
                 <span className="w-20 text-right font-semibold">{fmtMarks(r.score)}<span className="font-normal text-muted"> / {fmtMarks(r.total_marks)}</span></span>
