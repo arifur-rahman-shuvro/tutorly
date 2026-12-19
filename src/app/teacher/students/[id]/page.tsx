@@ -56,7 +56,7 @@ export default async function StudentProfile({ params, searchParams }: PageProps
             <input type="hidden" name="id" value={id} />
             <Field label="Full name"><input name="name" defaultValue={s.full_name} className="input" required minLength={2} maxLength={120} /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Phone"><input name="phone" defaultValue={s.phone ?? ""} className="input" inputMode="tel" /></Field>
+              <Field label="Phone" hint="Required."><input name="phone" defaultValue={s.phone ?? ""} className="input" inputMode="tel" required /></Field>
               <Field label="Guardian contact"><input name="guardian" defaultValue={s.guardian_phone ?? ""} className="input" inputMode="tel" /></Field>
             </div>
             <SubmitButton>Save</SubmitButton>

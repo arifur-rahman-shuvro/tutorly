@@ -1,4 +1,5 @@
 import { PasswordField } from "@/components/password-field";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { TutorlyLogo } from "@/components/brand/TutorlyLogo";
 import { Flash } from "@/components/ui";
@@ -34,7 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <SubmitButton className="btn-lg w-full" pendingText="Signing in…">Log in</SubmitButton>
           </form>
         </div>
-        <p className="mt-4 text-center text-xs text-muted">Forgot your password? Ask your teacher to reset it.</p>
+        <p className="mt-4 text-center text-sm text-muted"><Link href="/login/forgot" className="underline">Forgot your password?</Link></p>
       </div>
     </main>
   );

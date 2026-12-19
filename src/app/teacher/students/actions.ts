@@ -8,10 +8,14 @@ import { createAdminClient, studentEmail } from "@/lib/supabase/admin";
 import { flash, friendly } from "@/lib/flash";
 import { generatePassword } from "@/lib/data";
 import { setCredentials, type Credential } from "@/lib/credentials";
+import { normalizePhone, PHONE_HELP } from "@/lib/phone";
 
 const UUID = z.string().uuid();
 const name = z.string().trim().min(2, "Enter the student's name.").max(120);
-const phone = z.string().trim().max(40).optional().transform((v) => v || null);
+const phoneOptional = z.string().trim().max(40).optional().transform((v) => v || null)
+  .refine((v) => v === null || normalizePhone(v) !== null, PHONE_HELP).transform((v) => (v === null ? null : normalizePhone(v)));
+const phone = z.string().trim().min(1, "Enter the student's phone number.").max(40)
+  .refine((v) => normalizePhone(v) !== null, PHONE_HELP).transform((v) => normalizePhone(v) as string);
 
 type Ctx = Awaited<ReturnType<typeof requireTeacher>>;
 
@@ -45,8 +49,8 @@ const groupIdsFrom = (fd: FormData) => fd.getAll("groups").map(String).filter((g
 
 export async function createStudent(formData: FormData) {
   const ctx = await requireTeacher();
-  const parsed = z.object({ name, phone, guardian: phone, password: z.string().max(100).optional() }).safeParse({
-    name: formData.get("name"), phone: formData.get("phone") || undefined, guardian: formData.get("guardian") || undefined,
+  const parsed = z.object({ name, phone, guardian: phoneOptional, password: z.string().max(100).optional() }).safeParse({
+    name: formData.get("name"), phone: String(formData.get("phone") ?? ""), guardian: formData.get("guardian") || undefined,
     password: String(formData.get("password") || "") || undefined,
   });
   if (!parsed.success) flash("/teacher/students/new", "err", parsed.error.issues[0].message);
@@ -59,7 +63,7 @@ export async function createStudent(formData: FormData) {
   redirect("/teacher/students/credentials");
 }
 
-/** One student per line: "Name" or "Name, phone" or "Name, phone, guardian phone". */
+/** One student per line: "Name, phone" or "Name, phone, guardian phone". The phone number is required. */
 export async function createStudentsBulk(formData: FormData) {
   const ctx = await requireTeacher();
   const lines = String(formData.get("names") ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
@@ -72,8 +76,9 @@ export async function createStudentsBulk(formData: FormData) {
   const failed: string[] = [];
   for (const line of lines) {
     const [n, p, g] = line.split(",").map((x) => x.trim());
-    if (!n || n.length < 2) { failed.push(line); continue; }
-    const res = await createOne(ctx, { name: n.slice(0, 120), phone: p || null, guardian: g || null, groupIds });
+    const ph = normalizePhone(p), gu = g ? normalizePhone(g) : null;
+    if (!n || n.length < 2 || !ph || (g && !gu)) { failed.push(`${n || line} (needs name and a valid phone)`); continue; }
+    const res = await createOne(ctx, { name: n.slice(0, 120), phone: ph, guardian: gu, groupIds });
     if (res.credential) done.push(res.credential); else failed.push(n);
   }
   if (!done.length) flash("/teacher/students/bulk", "err", "No students were created.");
@@ -86,8 +91,8 @@ export async function updateStudent(formData: FormData) {
   const { supabase } = await requireTeacher();
   const id = UUID.parse(formData.get("id"));
   const path = `/teacher/students/${id}`;
-  const parsed = z.object({ name, phone, guardian: phone }).safeParse({
-    name: formData.get("name"), phone: formData.get("phone") || undefined, guardian: formData.get("guardian") || undefined,
+  const parsed = z.object({ name, phone, guardian: phoneOptional }).safeParse({
+    name: formData.get("name"), phone: String(formData.get("phone") ?? ""), guardian: formData.get("guardian") || undefined,
   });
   if (!parsed.success) flash(path, "err", parsed.error.issues[0].message);
   const { error } = await supabase.from("profiles").update({ full_name: parsed.data.name, phone: parsed.data.phone, guardian_phone: parsed.data.guardian }).eq("id", id);
@@ -133,6 +138,7 @@ export async function resetPassword(formData: FormData) {
   if (err) flash(`/teacher/students/${id}`, "err", err);
   await supabase.rpc("log_audit", { p_action: "student.password_reset", p_entity: "student", p_entity_id: id, p_details: { student_code: p.student_code } });
   await setCredentials([{ name: p.full_name, code: p.student_code, password }]);
+  await supabase.from("password_reset_requests").update({ status: "done", handled_at: new Date().toISOString() }).eq("student_id", id).eq("status", "open");
   redirect("/teacher/students/credentials");
 }
 

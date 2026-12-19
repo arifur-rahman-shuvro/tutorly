@@ -66,11 +66,28 @@ export default async function TeacherToday() {
   // One student only: show them directly, no need to dig through lists.
   const { data: only } = active === 1 ? await supabase.from("profiles").select("id, full_name").eq("role", "student").eq("status", "active").maybeSingle() : { data: null };
 
+  const { data: resetReqs } = await supabase.from("password_reset_requests").select("id, student_id, created_at, profiles!inner(full_name, student_code)").eq("status", "open").order("created_at", { ascending: false }).limit(5);
+  const resets = (resetReqs ?? []) as unknown as { id: string; student_id: string; created_at: string; profiles: { full_name: string; student_code: string } }[];
+
   const nothingToDo = !pendingProblems && !pendingHw && closing.length === 0;
 
   return (
     <>
       <PinnedNotices role="teacher" supabase={supabase} />
+      {resets.length > 0 && (
+        <section className="card mb-5 border-warn/40" aria-label="Password reset requests">
+          <h2 className="text-base font-semibold">Password reset requests</h2>
+          <p className="mb-2 text-sm text-muted">These students proved their ID and phone number. Open the profile and set a new password.</p>
+          <ul className="divide-y divide-line">
+            {resets.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate"><span className="font-medium">{r.profiles.full_name}</span> <span className="text-sm text-muted">{r.profiles.student_code} · {timeAgo(r.created_at)}</span></span>
+                <Link href={`/teacher/students/${r.student_id}`} className="btn btn-sm shrink-0">Reset password</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="card-hero relative mb-7 overflow-hidden rounded-3xl border p-5 shadow-pop sm:p-8">
         <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/25 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-pink/40 blur-3xl" aria-hidden />

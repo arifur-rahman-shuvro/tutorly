@@ -19,7 +19,7 @@ export default async function NewStudent({ searchParams }: { searchParams: Promi
       <form action={createStudent} className="card max-w-xl space-y-4">
         <Field label="Full name"><input name="name" className="input" required minLength={2} maxLength={120} autoFocus /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Phone (optional)"><input name="phone" className="input" inputMode="tel" maxLength={40} /></Field>
+          <Field label="Student phone" hint="Required. Used to verify the student if they forget their password."><input name="phone" className="input" inputMode="tel" autoComplete="off" maxLength={40} required placeholder="01712345678" /></Field>
           <Field label="Guardian contact (optional)"><input name="guardian" className="input" inputMode="tel" maxLength={40} /></Field>
         </div>
         <Field label="Password (optional)" hint="Leave empty for a random, easy-to-read password."><input name="password" className="input" autoComplete="off" minLength={6} maxLength={100} /></Field>

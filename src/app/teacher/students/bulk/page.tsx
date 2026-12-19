@@ -20,8 +20,8 @@ export default async function BulkStudents({ searchParams }: { searchParams: Pro
         <div>
           <label className="label" htmlFor="names">Students (up to 10 at a time)</label>
           <textarea id="names" name="names" className="input font-mono text-sm" rows={10} required
-            placeholder={"Rahim Uddin\nSadia Akter, 01712345678\nTanvir Hasan, 01812345678, 01912345678"} />
-          <p className="hint">Format: Name, phone (optional), guardian phone (optional).</p>
+            placeholder={"Rahim Uddin, 01612345678\nSadia Akter, 01712345678\nTanvir Hasan, 01812345678, 01912345678"} />
+          <p className="hint">Format: Name, phone (required), guardian phone (optional).</p>
         </div>
         {groups.length > 0 && (
           <fieldset>
