@@ -223,3 +223,11 @@ h1 { background: linear-gradient(120deg, rgb(var(--ink)) 30%, rgb(var(--brand)) 
   .tl-pulse { animation: tl-fade 2.4s ease-in-out infinite; }
 }
 @keyframes tl-fade { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* Touch devices: ~44px targets and 16px inputs (iOS zooms the page on focus below 16px). */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .btn-sm { min-height: 40px; padding-inline: 0.75rem; }
+  .btn-icon.btn-sm { width: 2.5rem; height: 2.5rem; }
+  .input, select.input, textarea.input { font-size: 16px; }
+}

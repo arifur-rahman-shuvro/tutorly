@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Clock, Flag, Send, WifiOff } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, Flag, Send, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { optionLabel, romanLabel } from "@/lib/labels";
 import { saveAnswerAction } from "@/app/student/exams/actions";
@@ -22,17 +22,20 @@ export function ExamRunner({
 }) {
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | null>>(() => Object.fromEntries(questions.map((q) => [q.id, q.selected])));
-  const [unsaved, setUnsaved] = useState<Set<string>>(new Set());
+  const [dirty, setDirty] = useState<Set<string>>(new Set()); // answers the server does not have yet
+  const [failed, setFailed] = useState(false);
+  const [finishError, setFinishError] = useState("");
   const [left, setLeft] = useState<number | null>(null);
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const submitting = useRef(false);
   const skew = useRef(new Date(serverNow).getTime() - Date.now());
-  const unsavedRef = useRef(unsaved);
-  unsavedRef.current = unsaved;
   const answersRef = useRef(answers);
-  answersRef.current = answers;
+  const savedRef = useRef<Record<string, string | null>>(Object.fromEntries(questions.map((q) => [q.id, q.selected])));
+  const inflight = useRef(new Set<string>());
+  const finishRef = useRef<(forced?: boolean) => Promise<void>>(async () => {});
+  const storeKey = `tutorly.exam.${attemptId}`;
 
   const submitNow = useCallback(() => {
     if (submitting.current) return;
@@ -47,30 +50,71 @@ export function ExamRunner({
     const tick = () => {
       const s = Math.max(0, Math.ceil((end - (Date.now() + skew.current)) / 1000));
       setLeft(s);
-      if (s <= 0) submitNow();
+      if (s <= 0) void finishRef.current(true);
     };
     tick();
     const t = setInterval(tick, 500);
     return () => clearInterval(t);
-  }, [deadline, submitNow]);
+  }, [deadline]);
 
-  const send = useCallback(async (qid: string, oid: string | null) => {
-    const res = await saveAnswerAction(attemptId, qid, oid).catch(() => "error" as const);
-    if (res === "time_up") return submitNow();
-    setUnsaved((u) => {
-      const n = new Set(u);
-      res === "ok" ? n.delete(qid) : n.add(qid);
-      return n;
-    });
-  }, [attemptId, submitNow]);
+  // What the server has vs what the student chose. Unsaved choices are also kept in localStorage so a refresh cannot lose them.
+  const syncDirty = useCallback(() => {
+    const d = new Set<string>();
+    const pending: Record<string, string | null> = {};
+    for (const id of Object.keys(answersRef.current)) {
+      const want = answersRef.current[id] ?? null;
+      if (want !== (savedRef.current[id] ?? null)) { d.add(id); pending[id] = want; }
+    }
+    setDirty(d);
+    try { if (d.size) localStorage.setItem(storeKey, JSON.stringify(pending)); else localStorage.removeItem(storeKey); } catch { /* storage unavailable */ }
+  }, [storeKey]);
 
-  // Retry failed saves (weak mobile connections).
+  // One request per question at a time; always sends the LATEST choice, so an older request can never overwrite a newer one.
+  const flush = useCallback(async (qid: string) => {
+    if (inflight.current.has(qid)) return;
+    inflight.current.add(qid);
+    try {
+      for (;;) {
+        const want = answersRef.current[qid] ?? null;
+        if (want === (savedRef.current[qid] ?? null)) break;
+        const res = await saveAnswerAction(attemptId, qid, want).catch(() => "error" as const);
+        if (res === "time_up") { submitNow(); break; }
+        if (res !== "ok") { setFailed(true); break; }
+        savedRef.current[qid] = want;
+        setFailed(false);
+      }
+    } finally {
+      inflight.current.delete(qid);
+      syncDirty();
+    }
+  }, [attemptId, submitNow, syncDirty]);
+
+  const flushAll = useCallback(async () => {
+    await Promise.all(Object.keys(answersRef.current).filter((id) => (answersRef.current[id] ?? null) !== (savedRef.current[id] ?? null)).map((id) => flush(id)));
+  }, [flush]);
+
+  // Restore choices that were not saved before a refresh, then keep retrying (weak mobile connections).
   useEffect(() => {
-    const t = setInterval(() => {
-      unsavedRef.current.forEach((qid) => void send(qid, answersRef.current[qid] ?? null));
-    }, 4000);
-    return () => clearInterval(t);
-  }, [send]);
+    try {
+      const raw = localStorage.getItem(storeKey);
+      if (raw) {
+        const pending = JSON.parse(raw) as Record<string, string | null>;
+        const known = new Set(questions.map((x) => x.id));
+        const next = { ...answersRef.current };
+        for (const [id, v] of Object.entries(pending)) if (known.has(id)) next[id] = v;
+        answersRef.current = next;
+        setAnswers(next);
+      }
+    } catch { /* ignore */ }
+    syncDirty();
+    void flushAll();
+    const retry = () => void flushAll();
+    const t = setInterval(retry, 3000);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => { clearInterval(t); window.removeEventListener("online", retry); document.removeEventListener("visibilitychange", retry); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (!submitting.current) { e.preventDefault(); e.returnValue = ""; } };
@@ -78,10 +122,28 @@ export function ExamRunner({
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  const choose = (qid: string, oid: string) => {
-    setAnswers((a) => ({ ...a, [qid]: oid }));
-    void send(qid, oid);
+  const setAnswer = (qid: string, oid: string | null) => {
+    answersRef.current = { ...answersRef.current, [qid]: oid };
+    setAnswers(answersRef.current);
+    syncDirty();
+    void flush(qid);
   };
+  const choose = (qid: string, oid: string) => setAnswer(qid, oid);
+
+  // Finish: make sure every answer reached the server first. On the deadline we submit regardless (the database rejects late answers anyway).
+  const finish = async (forced = false) => {
+    setFinishError("");
+    await Promise.race([flushAll(), new Promise((r) => setTimeout(r, forced ? 3000 : 8000))]);
+    const stillDirty = Object.keys(answersRef.current).some((id) => (answersRef.current[id] ?? null) !== (savedRef.current[id] ?? null));
+    if (stillDirty && !forced) {
+      setFinishError("Some answers could not be saved yet. Check your connection and press Submit again. Nothing is lost.");
+      setConfirm(true);
+      return;
+    }
+    try { localStorage.removeItem(storeKey); } catch { /* ignore */ }
+    submitNow();
+  };
+  finishRef.current = finish;
 
   const q = questions[i];
   const toggleFlag = (id: string) => setFlagged((f) => { const n = new Set(f); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -127,7 +189,9 @@ export function ExamRunner({
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Answered" aria-valuenow={pctDone} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${pctDone}%` }} />
         </div>
-        {unsaved.size > 0 && <div className="mt-2 flex items-center gap-2 text-xs text-warn" role="status"><WifiOff size={14} aria-hidden />Connection problem. Your last answer is held on this screen and will be saved automatically. Stay on this page.</div>}
+        {failed
+          ? <div className="mt-2 flex items-center gap-2 text-xs text-warn" role="status"><WifiOff size={14} aria-hidden />Connection problem: {dirty.size} answer{dirty.size === 1 ? "" : "s"} not saved yet. They are kept on this device and retried automatically. Stay on this page.</div>
+          : <div className="mt-2 flex items-center gap-1.5 text-xs text-muted" role="status" aria-live="polite">{dirty.size > 0 ? "Saving…" : <><Check size={13} className="text-good" aria-hidden />All answers saved</>}</div>}
       </div>
 
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_16rem]">
@@ -162,7 +226,7 @@ export function ExamRunner({
               })}
             </fieldset>
             <div className="mt-3 flex items-center justify-between gap-2">
-              {answers[q.id] ? <button type="button" className="text-sm text-muted underline" onClick={() => { setAnswers((a) => ({ ...a, [q.id]: null })); void send(q.id, null); }}>Clear my answer</button> : <span className="hidden text-xs text-muted sm:inline">Tip: press A–D to answer, ← → to move, F to flag</span>}
+              {answers[q.id] ? <button type="button" className="text-sm text-muted underline" onClick={() => setAnswer(q.id, null)}>Clear my answer</button> : <span className="hidden text-xs text-muted sm:inline">Tip: press A–D to answer, ← → to move, F to flag</span>}
             </div>
           </div>
 
@@ -205,9 +269,10 @@ export function ExamRunner({
               {missing > 0 ? `${missing} question${missing === 1 ? " is" : "s are"} still unanswered.` : "All questions are answered."}
               {flagged.size > 0 ? ` ${flagged.size} flagged for review.` : ""} You cannot change answers after submitting.
             </p>
+            {finishError ? <p className="mt-3 rounded-xl border border-warn/40 bg-warn/10 p-2.5 text-sm text-warn" role="alert">{finishError}</p> : null}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" className="btn" onClick={() => setConfirm(false)}>Keep working</button>
-              <button type="button" className="btn btn-primary" onClick={() => { setConfirm(false); submitNow(); }}>Submit now</button>
+              <button type="button" className="btn btn-primary" onClick={() => { setConfirm(false); void finish(); }}>Submit now</button>
             </div>
           </div>
         </div>
