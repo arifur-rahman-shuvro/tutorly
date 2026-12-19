@@ -16,6 +16,8 @@ const csp = [
 
 const nextConfig = {
   reactStrictMode: true,
+  // Lint runs in CI (npm run lint), not during the deploy build.
+  eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },

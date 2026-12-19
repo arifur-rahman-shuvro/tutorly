@@ -9,7 +9,6 @@ import { toggleTopic } from "../../curriculum/actions";
 import { assignBatchFees, setDefaultFee } from "../../fees/actions";
 import { addMembers, deleteGroup, removeMember, toggleArchive, transferMember, updateGroup } from "../actions";
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const EVENT: Record<string, string> = { joined: "joined", left: "left", transferred_in: "transferred in", transferred_out: "transferred out" };
 
 export const metadata = { title: "Batch" };
@@ -23,11 +22,10 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
   const { data: g } = await supabase.from("groups").select("*").eq("id", id).maybeSingle();
   if (!g) notFound();
 
-  const [{ data: members }, { data: everyone }, { data: asg }, { count: lectures }, { data: history }, { data: otherBatches }, { data: courses }] = await Promise.all([
+  const [{ data: members }, { data: everyone }, { data: asg }, { data: history }, { data: otherBatches }, { data: courses }] = await Promise.all([
     supabase.from("group_members").select("student_id, joined_at, profiles(full_name, student_code, status)").eq("group_id", id).is("left_at", null),
     supabase.from("profiles").select("id, full_name, student_code").eq("role", "student").eq("status", "active").order("full_name"),
     supabase.from("assignments").select("exam_id, exams(id, title, status, mode, window_start, window_end)").eq("group_id", id).not("exam_id", "is", null),
-    supabase.from("lecture_sessions").select("id", { count: "exact", head: true }).eq("group_id", id),
     supabase.from("batch_enrollments").select("id, event, at, student_id, profiles(full_name, student_code)").eq("group_id", id).order("at", { ascending: false }).limit(60),
     supabase.from("groups").select("id, name").is("archived_at", null).neq("id", id).order("name"),
     supabase.from("courses").select("id, name").order("name"),

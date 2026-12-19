@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Bell, ExternalLink, LogOut, Pin, Search } from "lucide-react";
+import { Bell, LogOut, Search } from "lucide-react";
 import { Nav } from "@/components/nav";
 import { ThemeToggle } from "@/components/client";
 import { Logo } from "@/components/logo";

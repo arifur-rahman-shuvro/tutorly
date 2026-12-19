@@ -1,0 +1,26 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npx next build
+      - name: Public-page smoke test (login, forgot password, no overflow, new logo)
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          npx next start -p 3000 &
+          sleep 6
+          SMOKE_URL=http://localhost:3000 npm run smoke

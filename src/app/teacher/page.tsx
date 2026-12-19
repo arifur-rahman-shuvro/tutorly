@@ -2,7 +2,7 @@ import { PinnedNotices } from "@/components/pinned-notices";
 import Link from "next/link";
 import { ArrowRight, BookPlus, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
-import { Avatar, Empty, MiniBars, PageHeader, Section, Stat } from "@/components/ui";
+import { Avatar, Empty, MiniBars, Section, Stat } from "@/components/ui";
 import { fmtDateTime, timeAgo } from "@/lib/time";
 import { fmtMarks, taka } from "@/lib/utils";
 import { totalsByVersion } from "@/lib/data";

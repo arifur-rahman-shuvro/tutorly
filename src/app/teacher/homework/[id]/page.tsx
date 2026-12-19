@@ -34,7 +34,6 @@ export default async function HomeworkDetail({ params, searchParams }: PageProps
   for (const s of all) if (!latest.has(s.student_id)) latest.set(s.student_id, s);
   const urls = await signedUrls(supabase, all.flatMap((s) => s.image_paths ?? []));
   const missing = rosterRows.filter((r) => !r.submission_id);
-  const lateCount = [...latest.values()].filter((s) => s.is_late).length;
   const toReview = [...latest.values()].filter((s) => s.status === "submitted");
   const reviewed = [...latest.values()].filter((s) => s.status === "reviewed");
 

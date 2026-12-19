@@ -33,7 +33,7 @@ function Seg<T extends string>({ label, value, options, onChange }: { label: str
       <div className="label">{label}</div>
       <div className="tabs" role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} aria-selected={value === o.value} onClick={() => onChange(o.value)} className="tab">{o.label}</button>
+          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className="tab">{o.label}</button>
         ))}
       </div>
     </div>

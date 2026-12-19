@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
-import { Avatar, Empty, Field, Flash, PageHeader, Section, Spark, StatusBadge } from "@/components/ui";
+import { Empty, Field, Flash, PageHeader, Section, Spark, StatusBadge } from "@/components/ui";
 import { ConfirmButton, SubmitButton } from "@/components/client";
 import { fmtDate, fmtDateTime, fmtDuration, timeAgo } from "@/lib/time";
 import { fmtMarks, pct, type PageProps } from "@/lib/utils";
