@@ -1,4 +1,4 @@
-import { normalizePhone } from "./phone";
+import { normalizePhone } from "./phone.ts";
 
 /** wa.me link. With a phone number it opens that chat (Bangladesh +88 added); without one WhatsApp lets you pick the contact. */
 export function waLink(text: string, phone?: string | null): string {
