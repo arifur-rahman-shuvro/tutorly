@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description: "Tutorly: your teaching, simplified.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/brand/favicon/favicon.svg", type: "image/svg+xml" }, { url: "/brand/favicon/favicon-32.png", sizes: "32x32", type: "image/png" }],
-    apple: [{ url: "/brand/favicon/apple-touch-icon.png", sizes: "180x180" }],
+    icon: [{ url: "/brand/favicon/favicon-v2.svg", type: "image/svg+xml" }, { url: "/brand/favicon/favicon-32-v2.png", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/brand/favicon/apple-touch-icon-v2.png", sizes: "180x180" }],
   },
   applicationName: "Tutorly",
   appleWebApp: { capable: true, title: "Tutorly", statusBarStyle: "default" },
