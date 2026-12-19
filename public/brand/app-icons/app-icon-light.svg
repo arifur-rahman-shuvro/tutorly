@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title desc">
+  <title id="title">TUTORLY app icon</title>
+  <desc id="desc">TUTORLY five-component geometric monogram. Each geometric component is independently grouped.</desc>
+  <rect width="720" height="720" rx="112" fill="#FFFFFF"/>
+  <g id="tutorly-symbol" transform="translate(92 96) scale(0.893333)" fill="#4338E8">
+    <g id="outer-left">
+      <path d="M 0,0 H 290 V 72 H 72 V 212 H 0 Z" fill="#4338E8"/>
+    </g>
+    <g id="outer-right">
+      <path d="M 310,0 H 600 V 212 H 528 V 72 H 310 Z" fill="#4338E8"/>
+    </g>
+    <g id="inner-left">
+      <path d="M 100,94 H 290 V 166 H 222 V 444 H 100 Z" fill="#4338E8"/>
+    </g>
+    <g id="inner-right">
+      <path d="M 310,94 H 500 V 444 H 378 V 166 H 310 Z" fill="#4338E8"/>
+    </g>
+    <g id="base-bar">
+      <path d="M 175,466 H 425 V 540 H 175 Z" fill="#4338E8"/>
+    </g>
+  </g>
+</svg>

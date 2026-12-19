@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { AlertTriangle, Moon, Sun, Loader2 } from "lucide-react";
+import { AlertTriangle, Moon, Sun } from "lucide-react";
+import { AnimatedSymbol } from "@/components/brand/TutorlyLoader";
 import { cn } from "@/lib/utils";
 
 export function SubmitButton({ children, className, pendingText }: { children: ReactNode; className?: string; pendingText?: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className={cn("btn btn-primary", className)}>
-      {pending ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
+      {pending ? <AnimatedSymbol size={18} tone="current" /> : null}
       {pending && pendingText ? pendingText : children}
     </button>
   );
@@ -32,7 +33,7 @@ export function ConfirmButton({ children, message, className }: { children: Reac
     <>
       <button ref={btn} type="submit" disabled={pending} className={cn("btn btn-danger btn-sm", className)}
         onClick={(e) => { e.preventDefault(); setOpen(true); }}>
-        {pending ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
+        {pending ? <AnimatedSymbol size={16} tone="current" /> : null}
         {children}
       </button>
       {open && (

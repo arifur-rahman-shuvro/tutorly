@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   title: { default: "Tutorly", template: "%s · Tutorly" },
   description: "Tutorly: your teaching, simplified.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/brand/favicon/favicon.svg", type: "image/svg+xml" }, { url: "/brand/favicon/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/brand/favicon/apple-touch-icon.png", sizes: "180x180" }],
+  },
   applicationName: "Tutorly",
   appleWebApp: { capable: true, title: "Tutorly", statusBarStyle: "default" },
 };
@@ -13,8 +17,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f4ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#111414" },
+    { media: "(prefers-color-scheme: light)", color: "#F3F4FB" },
+    { media: "(prefers-color-scheme: dark)", color: "#101C2C" },
   ],
 };
 

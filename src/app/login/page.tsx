@@ -1,6 +1,6 @@
 import { PasswordField } from "@/components/password-field";
 import type { Metadata } from "next";
-import { Logo } from "@/components/logo";
+import { TutorlyLogo } from "@/components/brand/TutorlyLogo";
 import { Flash } from "@/components/ui";
 import { SubmitButton, ThemeToggle } from "@/components/client";
 import { login } from "./actions";
@@ -15,8 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="absolute right-3 top-3"><ThemeToggle /></div>
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mb-3 flex justify-center"><Logo size={48} /></div>
-          <h1 className="text-3xl font-semibold">Tutorly</h1>
+          <div className="mb-3 flex justify-center"><TutorlyLogo variant="horizontal" size={52} /></div>
+          <h1 className="sr-only">Tutorly</h1>
           <p className="mt-1 text-sm text-muted">Your teaching, simplified.</p>
         </div>
         <div className="glass-strong rounded-3xl p-5 shadow-pop sm:p-6">

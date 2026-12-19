@@ -9,15 +9,15 @@
    (header, sidebar, floating panels, modals, bottom nav).
 ------------------------------------------------------------------- */
 :root {
-  --bg: 242 245 244;
+  --bg: 243 244 251;
   --surface: 255 255 255;
-  --sunken: 236 240 239;
-  --line: 222 228 226;
-  --ink: 17 28 27;
-  --muted: 92 107 105;
-  --brand: 13 110 102;
+  --sunken: 235 237 248;
+  --line: 224 227 241;
+  --ink: 16 28 44;
+  --muted: 88 100 122;
+  --brand: 67 56 232;
   --brand-ink: 255 255 255;
-  --accent: 99 82 240;
+  --accent: 124 58 237;
   --pink: 232 72 150;
   --amber: 245 158 11;
   --sky: 14 165 233;
@@ -26,27 +26,27 @@
   --bad: 190 42 48;
   --glass: 255 255 255;
   --orb: 0.55;
-  --shadow-rgb: 16 40 38;
+  --shadow-rgb: 16 28 44;
   color-scheme: light;
 }
 
 .dark {
-  --bg: 9 14 15;
-  --surface: 19 26 27;
-  --sunken: 14 20 21;
-  --line: 40 52 53;
-  --ink: 232 240 238;
-  --muted: 142 160 157;
-  --brand: 94 200 184;
-  --brand-ink: 6 28 25;
-  --accent: 150 138 255;
+  --bg: 9 15 26;
+  --surface: 16 28 44;
+  --sunken: 12 21 35;
+  --line: 38 53 76;
+  --ink: 232 237 247;
+  --muted: 146 160 185;
+  --brand: 129 140 255;
+  --brand-ink: 10 12 44;
+  --accent: 167 139 250;
   --pink: 255 128 190;
   --amber: 252 196 90;
   --sky: 100 200 255;
   --good: 108 208 144;
   --warn: 236 178 76;
   --bad: 248 128 128;
-  --glass: 24 32 36;
+  --glass: 22 36 58;
   --orb: 0.38;
   --shadow-rgb: 0 0 0;
   color-scheme: dark;
@@ -188,3 +188,41 @@ h1 { background: linear-gradient(120deg, rgb(var(--ink)) 30%, rgb(var(--brand)) 
   .card, .card-flat { border-color: #ccc; box-shadow: none; background: white; backdrop-filter: none; }
   .glass, .glass-strong { background: white; backdrop-filter: none; }
 }
+
+/* ------------------------------------------------------------------
+   TUTORLY logo animation. The 5 official groups are split into 9 rects;
+   ALL animate together on one shared cycle (rest -> transformed -> rest).
+   Geometry/config: src/lib/brand/animation-config.ts
+------------------------------------------------------------------- */
+.tl-sym { fill: #4338E8; }
+.dark .tl-sym { fill: #FFFFFF; }
+.tl-sym-indigo { fill: #4338E8; }
+.tl-sym-white { fill: #FFFFFF; }
+.tl-sym-black { fill: #000000; }
+.tl-wordmark { fill: #101C2C; }
+.dark .tl-wordmark { fill: #FFFFFF; }
+.tl-anim .tl-p { transform-box: fill-box; will-change: transform; }
+.tl-anim.tl-run .tl-p { animation-duration: var(--tl-dur, 2.8s); animation-timing-function: cubic-bezier(.65, 0, .35, 1); animation-iteration-count: infinite; animation-delay: var(--tl-delay, 0s); }
+.tl-anim.tl-paused .tl-p { animation-play-state: paused; }
+.tl-ol-bar { transform-origin: 0% 50%; }   .tl-anim.tl-run .tl-ol-bar { animation-name: tl-ol-bar; }
+.tl-or-bar { transform-origin: 100% 50%; } .tl-anim.tl-run .tl-or-bar { animation-name: tl-or-bar; }
+.tl-ol-leg, .tl-or-leg { transform-origin: 50% 0%; }
+.tl-anim.tl-run .tl-ol-leg { animation-name: tl-leg; } .tl-anim.tl-run .tl-or-leg { animation-name: tl-leg; }
+.tl-il-bar { transform-origin: 0% 50%; }   .tl-anim.tl-run .tl-il-bar { animation-name: tl-il-bar; }
+.tl-ir-bar { transform-origin: 100% 50%; } .tl-anim.tl-run .tl-ir-bar { animation-name: tl-ir-bar; }
+.tl-il-col, .tl-ir-col { transform-origin: 50% 100%; }
+.tl-anim.tl-run .tl-il-col { animation-name: tl-il-col; } .tl-anim.tl-run .tl-ir-col { animation-name: tl-ir-col; }
+.tl-base { transform-origin: 50% 50%; }    .tl-anim.tl-run .tl-base { animation-name: tl-base; }
+@keyframes tl-ol-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(.5); } 96%, 100% { transform: none; } }
+@keyframes tl-or-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(.5); } 96%, 100% { transform: none; } }
+@keyframes tl-leg { 0%, 8% { transform: none; } 46%, 58% { transform: scaleY(2.0943); } 96%, 100% { transform: none; } }
+@keyframes tl-il-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(2.1053); } 96%, 100% { transform: none; } }
+@keyframes tl-ir-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(2.1053); } 96%, 100% { transform: none; } }
+@keyframes tl-il-col { 0%, 8% { transform: none; } 46%, 58% { transform: translateX(139px) scaleY(.6); } 96%, 100% { transform: none; } }
+@keyframes tl-ir-col { 0%, 8% { transform: none; } 46%, 58% { transform: translateX(-139px) scaleY(.6); } 96%, 100% { transform: none; } }
+@keyframes tl-base { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(2.4); } 96%, 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tl-anim.tl-run .tl-p { animation: none; }
+  .tl-pulse { animation: tl-fade 2.4s ease-in-out infinite; }
+}
+@keyframes tl-fade { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
