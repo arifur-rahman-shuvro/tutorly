@@ -52,5 +52,6 @@ export async function togglePin(formData: FormData) {
   const id = z.string().uuid().parse(formData.get("id"));
   await supabase.from("notices").update({ pinned: formData.get("pin") === "1" }).eq("id", id);
   revalidatePath("/", "layout");
-  redirect("/teacher/notices");
+  const next = String(formData.get("next") || "");
+  redirect(next === "/teacher" ? next : "/teacher/notices");
 }

@@ -1,3 +1,4 @@
+import { PinnedNotices } from "@/components/pinned-notices";
 import Link from "next/link";
 import { ArrowRight, BookPlus, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
@@ -69,6 +70,7 @@ export default async function TeacherToday() {
 
   return (
     <>
+      <PinnedNotices role="teacher" supabase={supabase} />
       <div className="card-hero relative mb-7 overflow-hidden rounded-3xl border p-5 shadow-pop sm:p-8">
         <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/25 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-pink/40 blur-3xl" aria-hidden />
