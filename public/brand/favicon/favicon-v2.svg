@@ -5,19 +5,19 @@
   <rect width="720" height="720" rx="112" fill="#4338E8"/>
   <g id="tutorly-symbol" transform="translate(92 96) scale(0.893333)" fill="#FFFFFF">
     <g id="outer-left">
-      <path d="M 0,0 H 290 V 72 H 72 V 212 H 0 Z" fill="#FFFFFF"/>
+      <path d="M 0,0 H 288 V 76 H 76 V 212 H 0 Z" fill="#FFFFFF"/>
     </g>
     <g id="outer-right">
-      <path d="M 310,0 H 600 V 212 H 528 V 72 H 310 Z" fill="#FFFFFF"/>
+      <path d="M 312,0 H 600 V 212 H 524 V 76 H 312 Z" fill="#FFFFFF"/>
     </g>
     <g id="inner-left">
-      <path d="M 100,94 H 290 V 166 H 222 V 444 H 100 Z" fill="#FFFFFF"/>
+      <path d="M 100,100 H 288 V 440 H 212 V 176 H 100 Z" fill="#FFFFFF"/>
     </g>
     <g id="inner-right">
-      <path d="M 310,94 H 500 V 444 H 378 V 166 H 310 Z" fill="#FFFFFF"/>
+      <path d="M 312,100 H 500 V 176 H 388 V 440 H 312 Z" fill="#FFFFFF"/>
     </g>
     <g id="base-bar">
-      <path d="M 175,466 H 425 V 540 H 175 Z" fill="#FFFFFF"/>
+      <path d="M 171,464 H 429 V 540 H 171 Z" fill="#FFFFFF"/>
     </g>
   </g>
 </svg>

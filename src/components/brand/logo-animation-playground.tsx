@@ -29,7 +29,7 @@ export function LogoAnimationPlayground() {
         <button className="btn btn-sm" onClick={() => setPaused((p) => !p)}>{paused ? <Play size={14} /> : <Pause size={14} />} {paused ? "Play" : "Pause"}</button>
         <button className="btn btn-sm" onClick={() => { setRun((r) => r + 1); setPaused(false); }}><RotateCcw size={14} /> Replay</button>
         <div className="flex items-center gap-1 text-sm">Speed {[1, 2, 4].map((f) => <button key={f} className={`btn btn-sm ${slow === f ? "btn-primary" : ""}`} onClick={() => setSlow(f)}>{f === 1 ? "Real (1.3s)" : `Slow ×${f}`}</button>)}</div>
-        <p className="w-full text-xs text-muted">Timing: 0.8s morph (0.4s out, 0.4s back) + 0.5s completely still hold = 1.3s loop. All pieces share one timeline; no delays or offsets.</p>
+        <p className="w-full text-xs text-muted">Timing: 0.4s morph + 0.4s return + 0.5s completely still hold = 1.3s loop. All pieces share one timeline; no delays or offsets.</p>
       </div>
 
       <section className="grid gap-4 md:grid-cols-3">
@@ -40,7 +40,7 @@ export function LogoAnimationPlayground() {
 
       <section className="card">
         <h2 className="mb-1 text-lg font-semibold">Storyboard (one 1.3s loop)</h2>
-        <p className="mb-4 text-sm text-muted">Frames at 0.00s (rest) → 0.40s (peak) → 0.80s (restored) → 0.80–1.30s (still hold). Inner Γ shapes keep their stepped identity and flip to L; outer corners extend; base bar stretches.</p>
+        <p className="mb-4 text-sm text-muted">Frames at 0.00s (rest) → 0.40s (peak) → 0.80s (restored) → 0.80–1.30s (still hold). Inner stepped shapes keep their identity (┐ flips to ┘, mirrored on the right); outer corners extend; base bar stretches.</p>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {frames.map((f) => (
             <div key={f} className="rounded-xl border border-line bg-white p-3 text-center">

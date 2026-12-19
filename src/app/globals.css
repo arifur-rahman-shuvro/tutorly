@@ -213,11 +213,11 @@ h1 { background: linear-gradient(120deg, rgb(var(--ink)) 30%, rgb(var(--brand)) 
 .tl-base { transform-origin: 50% 50%; }    .tl-anim.tl-run .tl-base { animation-name: tl-base; }
 @keyframes tl-ol-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(.5); } }
 @keyframes tl-or-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(.5); } }
-@keyframes tl-leg { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleY(2.0943); } }
+@keyframes tl-leg { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleY(2.0755); } }
 /* inner Γ shapes flip to L shapes: the bar travels down its own column; the column never changes */
-@keyframes tl-il-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(278px); } }
-@keyframes tl-ir-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(278px); } }
-@keyframes tl-base { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(2.4); } }
+@keyframes tl-il-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(264px); } }
+@keyframes tl-ir-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(264px); } }
+@keyframes tl-base { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(2.3256); } }
 @media (prefers-reduced-motion: reduce) {
   .tl-anim.tl-run .tl-p { animation: none; }
   .tl-pulse { animation: tl-fade 2.4s ease-in-out infinite; }

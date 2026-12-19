@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 540" role="img" aria-label="TUTORLY loading">
-  <title>TUTORLY loading animation (0.8s morph + 0.5s hold)</title>
+  <title>TUTORLY loading animation (0.4s morph + 0.4s return + 0.5s hold)</title>
   <style>
     .tl-anim .tl-p { fill: #4338E8; }
     @media (prefers-color-scheme: dark) { .tl-anim .tl-p { fill: #FFFFFF; } }
@@ -15,25 +15,25 @@
 .tl-base { transform-origin: 50% 50%; }    .tl-anim .tl-base { animation-name: tl-base; }
 @keyframes tl-ol-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(.5); } }
 @keyframes tl-or-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(.5); } }
-@keyframes tl-leg { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleY(2.0943); } }
+@keyframes tl-leg { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleY(2.0755); } }
 
-@keyframes tl-il-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(278px); } }
-@keyframes tl-ir-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(278px); } }
-@keyframes tl-base { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(2.4); } }
+@keyframes tl-il-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(264px); } }
+@keyframes tl-ir-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(264px); } }
+@keyframes tl-base { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(2.3256); } }
 @media (prefers-reduced-motion: reduce) {
   .tl-anim .tl-p { animation: none; }
   }
 
   </style>
   <g class="tl-anim">
-    <rect class="tl-p tl-ol-bar" x="0" y="0" width="290" height="72"/>
-    <rect class="tl-p tl-ol-leg" x="0" y="0" width="72" height="212"/>
-    <rect class="tl-p tl-or-bar" x="310" y="0" width="290" height="72"/>
-    <rect class="tl-p tl-or-leg" x="528" y="0" width="72" height="212"/>
-    <rect class="tl-p tl-il-bar" x="100" y="94" width="190" height="72"/>
-    <rect class="tl-p tl-il-col" x="100" y="94" width="122" height="350"/>
-    <rect class="tl-p tl-ir-bar" x="310" y="94" width="190" height="72"/>
-    <rect class="tl-p tl-ir-col" x="378" y="94" width="122" height="350"/>
-    <rect class="tl-p tl-base" x="175" y="466" width="250" height="74"/>
+    <rect class="tl-p tl-ol-bar" x="0" y="0" width="288" height="76"/>
+    <rect class="tl-p tl-ol-leg" x="0" y="0" width="76" height="212"/>
+    <rect class="tl-p tl-or-bar" x="312" y="0" width="288" height="76"/>
+    <rect class="tl-p tl-or-leg" x="524" y="0" width="76" height="212"/>
+    <rect class="tl-p tl-il-bar" x="100" y="100" width="188" height="76"/>
+    <rect class="tl-p tl-il-col" x="212" y="100" width="76" height="340"/>
+    <rect class="tl-p tl-ir-bar" x="312" y="100" width="188" height="76"/>
+    <rect class="tl-p tl-ir-col" x="312" y="100" width="76" height="340"/>
+    <rect class="tl-p tl-base" x="171" y="464" width="258" height="76"/>
   </g>
 </svg>

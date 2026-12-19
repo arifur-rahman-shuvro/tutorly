@@ -7,11 +7,11 @@ const toneClass: Record<LogoTone, string> = { auto: "tl-sym", indigo: "tl-sym-in
 function SymbolPaths() {
   return (
     <>
-      <path id="outer-left" d="M 0,0 H 290 V 72 H 72 V 212 H 0 Z" />
-      <path id="outer-right" d="M 310,0 H 600 V 212 H 528 V 72 H 310 Z" />
-      <path id="inner-left" d="M 100,94 H 290 V 166 H 222 V 444 H 100 Z" />
-      <path id="inner-right" d="M 310,94 H 500 V 444 H 378 V 166 H 310 Z" />
-      <path id="base-bar" d="M 175,466 H 425 V 540 H 175 Z" />
+      <path id="outer-left" d="M 0,0 H 288 V 76 H 76 V 212 H 0 Z" />
+      <path id="outer-right" d="M 312,0 H 600 V 212 H 524 V 76 H 312 Z" />
+      <path id="inner-left" d="M 100,100 H 288 V 440 H 212 V 176 H 100 Z" />
+      <path id="inner-right" d="M 312,100 H 500 V 176 H 388 V 440 H 312 Z" />
+      <path id="base-bar" d="M 171,464 H 429 V 540 H 171 Z" />
     </>
   );
 }
