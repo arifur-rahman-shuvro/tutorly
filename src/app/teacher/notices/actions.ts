@@ -34,7 +34,7 @@ export async function saveNotice(formData: FormData) {
   }
   const sync = await syncAssignments(supabase, "notice_id", itemId, formData.getAll("targets"));
   if (sync.error) flash(`/teacher/notices/${itemId}`, "err", sync.error);
-  revalidatePath("/teacher/notices");
+  revalidatePath("/", "layout");
   flash("/teacher/notices", "ok", `Notice “${p.data.title}” saved.`);
 }
 
@@ -43,7 +43,7 @@ export async function deleteNotice(formData: FormData) {
   const id = z.string().uuid().parse(formData.get("id"));
   const { error } = await supabase.from("notices").delete().eq("id", id);
   if (error) flash(`/teacher/notices/${id}`, "err", friendly(error));
-  revalidatePath("/teacher/notices");
+  revalidatePath("/", "layout");
   redirect("/teacher/notices?ok=" + encodeURIComponent("Notice deleted."));
 }
 
@@ -51,6 +51,6 @@ export async function togglePin(formData: FormData) {
   const { supabase } = await requireTeacher();
   const id = z.string().uuid().parse(formData.get("id"));
   await supabase.from("notices").update({ pinned: formData.get("pin") === "1" }).eq("id", id);
-  revalidatePath("/teacher/notices");
+  revalidatePath("/", "layout");
   redirect("/teacher/notices");
 }

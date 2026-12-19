@@ -6,6 +6,8 @@ import { ThemeToggle } from "@/components/client";
 import { Logo } from "@/components/logo";
 import { Avatar } from "@/components/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { targetSummaries } from "@/lib/data";
+import { togglePin } from "@/app/teacher/notices/actions";
 
 export async function Shell({
   role, name, supabase, userId, children,
@@ -16,6 +18,7 @@ export async function Shell({
     supabase.from("notices").select("id, title, body, link_url").eq("pinned", true).lte("publish_at", new Date().toISOString()).order("publish_at", { ascending: false }).limit(3),
   ]);
   const base = role === "teacher" ? "/teacher" : "/student";
+  const to = role === "teacher" && (pinned ?? []).length ? await targetSummaries(supabase, "notice_id", (pinned ?? []).map((n) => n.id)) : {};
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -62,9 +65,13 @@ export async function Shell({
                       <div className="min-w-0 flex-1">
                         <div className="text-[11px] font-bold uppercase tracking-wider text-amber">Pinned notice</div>
                         <div className="font-semibold">{n.title}</div>
+                        {role === "teacher" ? <div className="text-xs text-muted">To: {to[n.id] ?? "—"}</div> : null}
                         {n.body ? <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap text-sm text-ink/80">{n.body}</p> : null}
                         <div className="mt-2 flex flex-wrap gap-2">
                           <Link href={`${base}/notices`} className="btn btn-sm">All notices</Link>
+                          {role === "teacher" ? (
+                            <form action={togglePin}><input type="hidden" name="id" value={n.id} /><input type="hidden" name="pin" value="0" /><button className="btn btn-sm">Unpin</button></form>
+                          ) : null}
                           {n.link_url ? <a href={n.link_url} target="_blank" rel="noopener noreferrer" className="btn btn-sm"><ExternalLink size={14} aria-hidden /> Open link</a> : null}
                         </div>
                       </div>
