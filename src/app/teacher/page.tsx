@@ -1,6 +1,6 @@
 import { PinnedNotices } from "@/components/pinned-notices";
 import Link from "next/link";
-import { ArrowRight, BookPlus, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
+import { ArrowRight, BookPlus, Database, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
 import { Avatar, Empty, MiniBars, Section, Stat } from "@/components/ui";
 import { fmtDateTime, timeAgo } from "@/lib/time";
@@ -69,11 +69,25 @@ export default async function TeacherToday() {
   const { data: resetReqs } = await supabase.from("password_reset_requests").select("id, student_id, created_at, profiles!inner(full_name, student_code)").eq("status", "open").order("created_at", { ascending: false }).limit(5);
   const resets = (resetReqs ?? []) as unknown as { id: string; student_id: string; created_at: string; profiles: { full_name: string; student_code: string } }[];
 
+  const { data: lastBackup } = await supabase.from("audit_logs").select("created_at").eq("action", "backup.export").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const backupAge = lastBackup ? Math.floor((now.getTime() - new Date(lastBackup.created_at).getTime()) / 86400000) : null;
+
   const nothingToDo = !pendingProblems && !pendingHw && closing.length === 0;
 
   return (
     <>
       <PinnedNotices role="teacher" supabase={supabase} />
+      {(backupAge === null || backupAge >= 14) && active > 0 && (
+        <section className="card mb-5 border-warn/40" aria-label="Backup reminder">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">Back up your data</h2>
+              <p className="text-sm text-muted">{backupAge === null ? "You have not downloaded a backup yet." : `Your last backup was ${backupAge} days ago.`} The free database plan has no automatic backup, so save a copy to your phone now and then.</p>
+            </div>
+            <a href="/teacher/export" className="btn btn-sm shrink-0"><Database size={14} aria-hidden /> Download backup</a>
+          </div>
+        </section>
+      )}
       {resets.length > 0 && (
         <section className="card mb-5 border-warn/40" aria-label="Password reset requests">
           <h2 className="text-base font-semibold">Password reset requests</h2>

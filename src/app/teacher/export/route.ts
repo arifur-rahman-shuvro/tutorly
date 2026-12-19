@@ -8,7 +8,7 @@ const TABLES = [
   "exams", "exam_versions", "questions", "options", "question_keys", "attempts", "attempt_answers", "exam_overrides",
   "homework_submissions", "problems", "problem_replies", "lecture_sessions",
   "batch_enrollments", "teaching_days", "audit_logs", "courses", "chapters", "topics", "topic_progress", "session_topics", "session_summaries",
-  "class_schedules", "attendance", "student_fees", "payments", "bank_questions",
+  "class_schedules", "attendance", "student_fees", "payments", "bank_questions", "password_reset_requests",
 ];
 
 /** Full backup as JSON. Reads through the teacher's own session, so RLS applies and others get 403. */
@@ -19,6 +19,7 @@ export async function GET() {
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (me?.role !== "teacher") return new NextResponse("Forbidden", { status: 403 });
 
+  await supabase.rpc("log_audit", { p_action: "backup.export", p_entity: "backup", p_entity_id: null, p_details: {} });
   const out: Record<string, unknown> = { exported_at: new Date().toISOString(), app: "tutorly", version: 2 };
   for (const t of TABLES) {
     const rows: unknown[] = [];

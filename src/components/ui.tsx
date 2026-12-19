@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SuccessToast } from "@/components/toast";
 
 export type Crumb = { label: string; href?: string };
 
@@ -37,7 +38,8 @@ export function PageHeader({ title, subtitle, actions, crumbs }: { title: string
 
 export function Flash({ ok, err }: { ok?: string; err?: string }) {
   if (!ok && !err) return null;
-  const good = !!ok;
+  if (ok) return <SuccessToast message={ok} />;
+  const good = false;
   return (
     <div
       role={good ? "status" : "alert"}

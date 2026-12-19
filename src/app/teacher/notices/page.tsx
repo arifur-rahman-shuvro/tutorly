@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Pin, Plus } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
 import { Empty, Flash, PageHeader } from "@/components/ui";
+import { waLink } from "@/lib/whatsapp";
+import { MessageCircle } from "lucide-react";
 import { targetSummaries } from "@/lib/data";
 import { fmtDateTime } from "@/lib/time";
 import type { Search } from "@/lib/utils";
@@ -33,6 +35,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
                 <div className="truncate font-medium">{n.title}</div>
                 <div className="truncate text-sm text-muted">{summaries[n.id]} · {new Date(n.publish_at).getTime() > now ? `scheduled ${fmtDateTime(n.publish_at)}` : fmtDateTime(n.publish_at)}</div>
               </Link>
+              <a className="btn btn-ghost btn-sm text-muted" target="_blank" rel="noopener noreferrer" aria-label={`Share “${n.title}” on WhatsApp`} href={waLink(`${n.title}\n\n${n.body ?? ""}`.trim())}><MessageCircle size={16} aria-hidden /></a>
             </li>
           ))}
         </ul>

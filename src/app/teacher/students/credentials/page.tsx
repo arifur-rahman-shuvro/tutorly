@@ -3,6 +3,8 @@ import { requireTeacher } from "@/lib/auth";
 import { readCredentials } from "@/lib/credentials";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { CopyButton, PrintButton } from "@/components/client";
+import { waLink } from "@/lib/whatsapp";
+import { MessageCircle } from "lucide-react";
 import type { Search } from "@/lib/utils";
 
 export const metadata = { title: "Login details" };
@@ -12,6 +14,8 @@ export default async function Credentials({ searchParams }: { searchParams: Prom
   const { supabase } = await requireTeacher();
   const list = await readCredentials();
   const { data: settings } = await supabase.from("settings").select("tuition_name").maybeSingle();
+  const { data: ph } = list.length ? await supabase.from("profiles").select("student_code, phone, guardian_phone").in("student_code", list.map((c) => c.code)) : { data: [] };
+  const phones = new Map((ph ?? []).map((p) => [p.student_code, p.phone as string | null]));
   const text = list.map((c) => `${c.name}\nStudent ID: ${c.code}\nPassword: ${c.password}`).join("\n\n");
 
   return (
@@ -33,6 +37,10 @@ export default async function Credentials({ searchParams }: { searchParams: Prom
                   <div className="flex justify-between gap-2"><dt className="text-muted">Student ID</dt><dd className="font-mono font-semibold">{c.code}</dd></div>
                   <div className="flex justify-between gap-2"><dt className="text-muted">Password</dt><dd className="font-mono font-semibold">{c.password}</dd></div>
                 </dl>
+                <a className="btn btn-sm no-print mt-3 w-full" target="_blank" rel="noopener noreferrer"
+                  href={waLink(`${settings?.tuition_name ?? "Tutorly"}\nStudent ID: ${c.code}\nPassword: ${c.password}\nLog in and change your password in Settings.`, phones.get(c.code))}>
+                  <MessageCircle size={14} aria-hidden /> Send on WhatsApp
+                </a>
               </div>
             ))}
           </div>

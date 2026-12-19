@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus, Upload } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
-import { Avatar, Empty, Flash, PageHeader, StatusBadge } from "@/components/ui";
+import { Avatar, Empty, Flash, PageHeader, Pagination, StatusBadge } from "@/components/ui";
 import { StudentsTabs } from "@/components/tabs";
 import type { Search } from "@/lib/utils";
 
@@ -31,6 +31,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     if (q && !`${s.full_name} ${s.student_code} ${s.phone ?? ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
+
+  const PAGE = 25;
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
+  const shownRows = rows.slice((page - 1) * PAGE, page * PAGE);
+  const qs = (p: number) => { const u = new URLSearchParams(); if (sp.status) u.set("status", sp.status); if (sp.group) u.set("group", sp.group); if (sp.q) u.set("q", sp.q); u.set("page", String(p)); return `/teacher/students?${u}`; };
 
   const tab = (key: string, label: string, n?: number) => (
     <Link key={key} href={`/teacher/students?status=${key}${sp.group ? `&group=${sp.group}` : ""}`} className={`btn btn-sm ${status === key ? "btn-primary" : ""}`}>
@@ -71,7 +77,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       ) : (
         <div className="card-flat overflow-hidden">
           <ul className="divide-y divide-line">
-            {rows.map((s) => (
+            {shownRows.map((s) => (
               <li key={s.id}>
                 <Link href={`/teacher/students/${s.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken">
                   <Avatar name={s.full_name} />
@@ -88,6 +94,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           </ul>
         </div>
       )}
+      <Pagination page={page} pages={pages} hrefFor={qs} />
     </>
   );
 }
