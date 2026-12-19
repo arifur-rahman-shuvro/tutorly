@@ -1,28 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 540" role="img" aria-label="TUTORLY loading">
-  <title>TUTORLY loading animation</title>
+  <title>TUTORLY loading animation (0.8s morph + 0.5s hold)</title>
   <style>
     .tl-anim .tl-p { fill: #4338E8; }
     @media (prefers-color-scheme: dark) { .tl-anim .tl-p { fill: #FFFFFF; } }
 .tl-anim .tl-p { transform-box: fill-box; will-change: transform; }
-.tl-anim .tl-p { animation-duration: var(--tl-dur, 2.8s); animation-timing-function: cubic-bezier(.65, 0, .35, 1); animation-iteration-count: infinite; animation-delay: var(--tl-delay, 0s); }
+.tl-anim .tl-p { animation-duration: var(--tl-dur, 1.3s); animation-timing-function: cubic-bezier(.65, 0, .35, 1); animation-iteration-count: infinite; animation-delay: var(--tl-delay, 0s); }
 .tl-ol-bar { transform-origin: 0% 50%; }   .tl-anim .tl-ol-bar { animation-name: tl-ol-bar; }
 .tl-or-bar { transform-origin: 100% 50%; } .tl-anim .tl-or-bar { animation-name: tl-or-bar; }
 .tl-ol-leg, .tl-or-leg { transform-origin: 50% 0%; }
 .tl-anim .tl-ol-leg { animation-name: tl-leg; } .tl-anim .tl-or-leg { animation-name: tl-leg; }
-.tl-il-bar { transform-origin: 0% 50%; }   .tl-anim .tl-il-bar { animation-name: tl-il-bar; }
-.tl-ir-bar { transform-origin: 100% 50%; } .tl-anim .tl-ir-bar { animation-name: tl-ir-bar; }
-.tl-il-col, .tl-ir-col { transform-origin: 50% 100%; }
-.tl-anim .tl-il-col { animation-name: tl-il-col; } .tl-anim .tl-ir-col { animation-name: tl-ir-col; }
+.tl-anim .tl-il-bar { animation-name: tl-il-bar; }
+.tl-anim .tl-ir-bar { animation-name: tl-ir-bar; }
 .tl-base { transform-origin: 50% 50%; }    .tl-anim .tl-base { animation-name: tl-base; }
-@keyframes tl-ol-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(.5); } 96%, 100% { transform: none; } }
-@keyframes tl-or-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(.5); } 96%, 100% { transform: none; } }
-@keyframes tl-leg { 0%, 8% { transform: none; } 46%, 58% { transform: scaleY(2.0943); } 96%, 100% { transform: none; } }
-@keyframes tl-il-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(2.1053); } 96%, 100% { transform: none; } }
-@keyframes tl-ir-bar { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(2.1053); } 96%, 100% { transform: none; } }
-@keyframes tl-il-col { 0%, 8% { transform: none; } 46%, 58% { transform: translateX(139px) scaleY(.6); } 96%, 100% { transform: none; } }
-@keyframes tl-ir-col { 0%, 8% { transform: none; } 46%, 58% { transform: translateX(-139px) scaleY(.6); } 96%, 100% { transform: none; } }
-@keyframes tl-base { 0%, 8% { transform: none; } 46%, 58% { transform: scaleX(2.4); } 96%, 100% { transform: none; } }
+@keyframes tl-ol-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(.5); } }
+@keyframes tl-or-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(.5); } }
+@keyframes tl-leg { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleY(2.0943); } }
+
+@keyframes tl-il-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(278px); } }
+@keyframes tl-ir-bar { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: translateY(278px); } }
+@keyframes tl-base { 0%, 61.538%, 100% { transform: none; } 30.769% { transform: scaleX(2.4); } }
 @media (prefers-reduced-motion: reduce) {
   .tl-anim .tl-p { animation: none; }
   }

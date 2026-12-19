@@ -19,15 +19,17 @@ function Panel({ dark, children, className = "" }: { dark?: boolean; children: R
 export function LogoAnimationPlayground() {
   const [run, setRun] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [dur, setDur] = useState<number>(ANIMATION.duration);
-  const frames = [0, 0.12, 0.3, 0.5, 0.75, 0.92];
+  const [slow, setSlow] = useState(1); // slow-motion factor for inspection only; real timing is 0.8s + 0.5s
+  const dur = ANIMATION.duration * slow;
+  const frames = [0, 0.08, 0.15, 0.2308, 0.3077, 0.4, 0.5, 0.6154, 0.8, 1];
 
   return (
     <div className="space-y-6">
       <div className="card flex flex-wrap items-center gap-3">
         <button className="btn btn-sm" onClick={() => setPaused((p) => !p)}>{paused ? <Play size={14} /> : <Pause size={14} />} {paused ? "Play" : "Pause"}</button>
         <button className="btn btn-sm" onClick={() => { setRun((r) => r + 1); setPaused(false); }}><RotateCcw size={14} /> Replay</button>
-        <label className="flex items-center gap-2 text-sm">Cycle <input type="range" min={1.2} max={5} step={0.1} value={dur} onChange={(e) => setDur(Number(e.target.value))} /> <span className="tabular-nums">{dur.toFixed(1)}s</span></label>
+        <div className="flex items-center gap-1 text-sm">Speed {[1, 2, 4].map((f) => <button key={f} className={`btn btn-sm ${slow === f ? "btn-primary" : ""}`} onClick={() => setSlow(f)}>{f === 1 ? "Real (1.3s)" : `Slow ×${f}`}</button>)}</div>
+        <p className="w-full text-xs text-muted">Timing: 0.8s morph (0.4s out, 0.4s back) + 0.5s completely still hold = 1.3s loop. All pieces share one timeline; no delays or offsets.</p>
       </div>
 
       <section className="grid gap-4 md:grid-cols-3">
@@ -37,13 +39,13 @@ export function LogoAnimationPlayground() {
       </section>
 
       <section className="card">
-        <h2 className="mb-1 text-lg font-semibold">Storyboard (one cycle, frozen keyframes)</h2>
-        <p className="mb-4 text-sm text-muted">Rest → all nine rectangles move together → hold → return to the exact original geometry.</p>
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        <h2 className="mb-1 text-lg font-semibold">Storyboard (one 1.3s loop)</h2>
+        <p className="mb-4 text-sm text-muted">Frames at 0.00s (rest) → 0.40s (peak) → 0.80s (restored) → 0.80–1.30s (still hold). Inner Γ shapes keep their stepped identity and flip to L; outer corners extend; base bar stretches.</p>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {frames.map((f) => (
             <div key={f} className="rounded-xl border border-line bg-white p-3 text-center">
               <div className="grid place-items-center py-2"><AnimatedSymbol size={72} tone="indigo" at={f} duration={dur} /></div>
-              <div className="text-[11px] tabular-nums text-muted">{Math.round(f * 100)}%</div>
+              <div className="text-[11px] tabular-nums text-muted">{(f * ANIMATION.duration).toFixed(2)}s</div>
             </div>
           ))}
         </div>

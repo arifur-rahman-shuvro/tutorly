@@ -1,5 +1,5 @@
 import { AnimatedSymbolRects } from "./TutorlyLogo";
-import { SYMBOL_VIEWBOX } from "@/lib/brand/animation-config";
+import { ANIMATION, SYMBOL_VIEWBOX } from "@/lib/brand/animation-config";
 import type { LogoTone } from "./TutorlyLogo";
 
 const toneClass: Record<LogoTone, string> = { auto: "tl-sym", indigo: "tl-sym-indigo", white: "tl-sym-white", black: "tl-sym-black", current: "fill-current" };
@@ -10,7 +10,7 @@ export function AnimatedSymbol({ size = 48, tone = "auto", paused = false, durat
     <svg
       width={size} height={Math.round(size * 0.9)} viewBox={SYMBOL_VIEWBOX} aria-hidden focusable="false"
       className={`tl-anim tl-run ${paused || at !== undefined ? "tl-paused" : ""} shrink-0 ${toneClass[tone]} ${className ?? ""}`}
-      style={{ ...(duration ? { "--tl-dur": `${duration}s` } : {}), ...(at !== undefined ? { "--tl-delay": `${-at * (duration ?? 2.8)}s` } : {}) } as React.CSSProperties}
+      style={{ ...(duration ? { "--tl-dur": `${duration}s` } : {}), ...(at !== undefined ? { "--tl-delay": `${-at * (duration ?? ANIMATION.duration)}s` } : {}) } as React.CSSProperties}
       shapeRendering="geometricPrecision"
     >
       <AnimatedSymbolRects only={only} />
