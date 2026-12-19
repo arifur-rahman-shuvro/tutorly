@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
 
 const WINDOW_MS = 10 * 60 * 1000;
@@ -45,4 +46,16 @@ export async function requestPasswordReset(formData: FormData) {
     if (!count) await admin.from("password_reset_requests").insert({ student_id: p.id, ip });
   }
   back("ok", "Request sent. If the ID and phone number match, your teacher has been notified and will give you a new password.");
+}
+
+/** Teacher: Supabase emails a reset link (it only sends if the address belongs to an account; the answer is always the same). */
+export async function requestTeacherReset(formData: FormData) {
+  const parsed = z.object({ email: z.string().trim().email().max(200) }).safeParse({ email: formData.get("email") });
+  if (!parsed.success) back("err", "Enter a valid email address.");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${proto}://${host}/auth/callback?next=/reset-password` });
+  back("ok", "If that email belongs to the teacher account, a reset link has been sent. Open it on this same phone or browser.");
 }

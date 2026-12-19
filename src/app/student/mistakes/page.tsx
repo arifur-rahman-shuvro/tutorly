@@ -4,6 +4,7 @@ import { Check, X } from "lucide-react";
 import { requireStudent, type Row } from "@/lib/auth";
 import { Empty, PageHeader } from "@/components/ui";
 import { optionLabel } from "@/lib/labels";
+import { MistakeDrill, type DrillQuestion } from "@/components/mistake-drill";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Mistake Notebook" };
@@ -31,9 +32,14 @@ export default async function Mistakes() {
     }
   }
 
+  const drill: DrillQuestion[] = items.filter(({ q }) => q.options?.length >= 2 && q.correct).map(({ exam, q }) => ({
+    id: q.id, exam, body: q.body, options: q.options.map((o: any) => ({ id: o.id, body: o.body })), correct: q.correct, explanation: q.explanation ?? null, labelStyle: q.label_style,
+  }));
+
   return (
     <>
       <PageHeader title="Mistake Notebook" subtitle={`Questions you got wrong or skipped in your last ${MAX_ATTEMPTS} exams. Read the right answer, then try the exam again in practice mode.`} />
+      {drill.length > 0 && <MistakeDrill questions={drill} />}
       {recent.length === 0 ? <Empty title="Nothing here yet" hint="After you finish an exam with answer review, your mistakes appear here." /> : items.length === 0 ? <Empty title="No mistakes. Great work!" hint="You got everything right in your recent exams." /> : (
         <ol className="stagger space-y-3">
           {items.map(({ exam, examId, q }, i) => (
@@ -53,7 +59,7 @@ export default async function Mistakes() {
                   );
                 })}
               </ul>
-              {q.explanation ? <div className="mt-3 rounded-2xl border border-brand/20 bg-brand/[0.06] p-3 text-sm"><div className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand">Explanation</div><p className="whitespace-pre-wrap leading-relaxed">{q.explanation}</p></div> : null}
+              {q.explanation ? <div className="mt-3 rounded-2xl border border-brand/20 bg-brand/[0.06] p-3 text-sm"><div className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand">Explanation</div><p className="whitespace-pre-wrap leading-relaxed"><RichText text={q.explanation} /></p></div> : null}
             </li>
           ))}
         </ol>

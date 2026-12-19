@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { TutorlyLogo } from "@/components/brand/TutorlyLogo";
 import { Flash } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
-import { requestPasswordReset } from "./actions";
+import { requestPasswordReset, requestTeacherReset } from "./actions";
 import type { Search } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Forgot password" };
@@ -30,6 +30,17 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
             <SubmitButton className="btn-lg w-full" pendingText="Sending…">Ask my teacher to reset</SubmitButton>
           </form>
         </div>
+        <details className="glass mt-4 rounded-2xl p-4 text-sm">
+          <summary className="cursor-pointer font-medium">I am the teacher</summary>
+          <p className="mb-3 mt-2 text-muted">We will email you a link to set a new password.</p>
+          <form action={requestTeacherReset} className="space-y-3">
+            <div>
+              <label className="label" htmlFor="email">Email</label>
+              <input id="email" name="email" type="email" className="input" autoComplete="email" required />
+            </div>
+            <SubmitButton className="w-full" pendingText="Sending…">Email me a reset link</SubmitButton>
+          </form>
+        </details>
         <p className="mt-4 text-center text-sm"><Link href="/login" className="underline">Back to log in</Link></p>
       </div>
     </main>

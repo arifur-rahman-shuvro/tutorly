@@ -3,17 +3,17 @@
 A lightweight private-tuition manager: one teacher, many students. Next.js 15 (App Router), TypeScript, Tailwind, Supabase (Postgres, Auth, RLS, Storage), deployable on Vercel.
 
 ## What is inside
-Teacher: Today dashboard, students (single + bulk add with printable credentials, deactivate / reactivate, reset password, delete data), groups, Drive-link notes library, notices, exams (competitive / practice / self-paced, paste-import MCQs, per-student exceptions, versioning, answer sheets, question analysis, CSV export), results (exam / student / group), Problem Box, homework with feedback, lecture calendar (not attendance), search, notifications, JSON backup, settings.
-Student: home, notes, exams (timed runner with server-enforced deadline, autosave, leaderboard, result review), results, homework, Problem Box, notices, lecture calendar, notifications, settings.
-Deliberately excluded: attendance, fees, live classes, AI tutor, public sign-up, chat, gamification.
+**Teacher:** dashboard (pinned notices, reset requests, backup reminder), students (single + bulk add, phone required, printable/WhatsApp login details, reset password), batches, teaching calendar (just mark the days you taught), curriculum, notes library, notices (everyone / batch / student, pinned banner on home), exams built from the question bank (random fill, negative marking, versions, answer sheets, analysis, print, CSV, JSON for Learivo), question bank with AI prompt maker, figures and math, homework, Problem Box, fees, reports, search, notifications, JSON backup, audit log, settings.
+**Student:** home, exams (timed runner, ordered autosave that survives offline/refresh, result review), mistake notebook with a self-test, homework, notes, syllabus, Problem Box, notices, fees, notifications, settings.
+**Forgot password:** a student asks from the login page (Student ID + the phone the teacher saved); the teacher sees the request on the dashboard and sets a new password. The teacher resets by email.
+Deliberately excluded: per-student attendance, live classes, AI tutor, public sign-up, chat, gamification, sending fee-due reminders to phones.
 
 ## Setup
-1. Create a Supabase project.
-2. Apply `supabase/migrations/0001…0004` in order (SQL editor or `supabase db push`). Enable the `pg_cron` extension first if you want expired attempts auto-finalised in the background (they are also finalised whenever read).
-3. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only, never expose) and `STUDENT_EMAIL_DOMAIN`.
-4. In Supabase Auth settings, disable public sign-ups.
-5. `npm install`, then create the teacher: `npm run create-teacher -- you@example.com "Your Name" "a-strong-password"`.
-6. `npm run dev`, then log in with your email. Add students; they log in with their Student ID.
+1. Create a Supabase project and run `supabase/setup-all.sql` (or `supabase/migrations/0001…0020` in order). Enable `pg_cron` first if you want expired attempts finalised in the background.
+2. Copy `.env.example` to `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only) and `STUDENT_EMAIL_DOMAIN`.
+3. Supabase Auth: disable public sign-ups. For the teacher's email reset add your site (for example `https://your-site/**`) under Authentication > URL Configuration > Redirect URLs.
+4. `npm install`, then create the teacher: `npm run create-teacher -- you@example.com "Your Name" "a-strong-password"`.
+5. `npm run dev`, log in, add students (phone required); they log in with their Student ID.
 
 ## Questions: JSON import, statements, explanations
 Exam -> Questions -> **Import JSON** accepts `{"questions":[{"question","options"(2-8),"answer":"B" or "খ","statements"?,"explanation"?,"marks"?,"label_style"?}]}`. `statements` makes a multi-statement (বহুপদী) question; options can be labelled A B C D or ক খ গ ঘ. Exactly one option is correct. Explanations are shown to students only when the answer review opens. The prompt to give an AI together with a book / question PDF / photo is in `docs/ai-question-prompt.md` and behind the **Copy the AI prompt** button. Apply migration `0007` before using it.
@@ -31,14 +31,15 @@ Bulk student add is capped at 10 per submit for the 50-subrequest limit.
 ## Deploy (Vercel)
 Import the repo, set the four env vars, deploy. The service-role key must only be set as a server env var.
 
-## Tests
-- `npm test` — unit tests (parsers, CSV, time, ranking).
-- `npm run test:db` — needs a local PostgreSQL 16; runs the RLS / exam-engine suite on a throwaway cluster.
-- `npm run typecheck`, `npm run build`.
+## Tests and checks
+- `npm test` unit tests, `npm run typecheck`, `npm run lint`, `npm run build`.
+- `npm run test:db` needs a local PostgreSQL 16; runs the RLS / exam-engine suite on a throwaway cluster.
+- `npm run smoke` public-page smoke test against a running server (`SMOKE_URL=...`; needs `playwright`).
+- GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, lint, tests, build and the smoke test on every push.
 
 ## Notes and caveats
 - Notes are Google Drive links only. Set the Drive file's sharing so your students can open it; Tutorly cannot change Drive permissions.
 - Students log in with a Student ID, mapped to a hidden email `<id>@students.tutorly.invalid`.
-- Images (homework photos, problem photos) are compressed in the browser and stored in one private bucket, readable only by their owner and the teacher.
-- Backup: Settings → Export backup (JSON). Check Supabase free-tier limits for your own usage; they were not verified here.
-- Not verified: end-to-end behaviour against a live Supabase project (none was available while building). Run through the flows once after setup.
+- Images (homework photos, problem photos) are compressed in the browser and stored in one private bucket, readable only by their owner and the teacher. Question figures go to a separate public bucket (`question-images`, teacher upload only); put `![](url)` in question text and `$math$` for equations.
+- Backup: Settings → Export backup (JSON); the dashboard reminds you every 14 days. The free Supabase plan has no automatic backup. Check Supabase free-tier limits for your own usage; they were not verified here.
+- Not covered by automated tests: logged-in browser journeys (they need a live Supabase project). Run through the flows once after setup.

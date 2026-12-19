@@ -75,3 +75,18 @@ export async function saveTeacherSettings(formData: FormData) {
   revalidatePath("/teacher", "layout");
   flash("/teacher/settings", "ok", "Settings saved.");
 }
+
+/** After the emailed link: the person already proved control of the email, so no current password is asked. */
+export async function setNewPassword(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) flash("/login/forgot", "err", "That link has expired. Ask for a new one.");
+  const parsed = z.object({ next: z.string().min(8, "New password must be at least 8 characters.").max(100), confirm: z.string() })
+    .refine((v) => v.next === v.confirm, { message: "The new passwords do not match.", path: ["confirm"] })
+    .safeParse({ next: formData.get("next"), confirm: formData.get("confirm") });
+  if (!parsed.success) flash("/reset-password", "err", parsed.error.issues[0].message);
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.next });
+  if (error) flash("/reset-password", "err", error.message);
+  const role = (user!.app_metadata as { role?: string } | undefined)?.role;
+  flash(role === "teacher" ? "/teacher/settings" : "/student/settings", "ok", "Password changed.");
+}
