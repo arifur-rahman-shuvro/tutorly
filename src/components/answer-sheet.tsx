@@ -1,5 +1,6 @@
 "use client";
 
+import { RichText } from "@/components/rich-text";
 import { useState } from "react";
 import { Check, X, Minus } from "lucide-react";
 import { cn, fmtMarks } from "@/lib/utils";
@@ -63,7 +64,7 @@ export function AnswerSheet({ review }: { review: any }) {
             return (
               <li key={q.id} className={cn("card border-l-4", skipped ? "border-l-line" : right ? "border-l-good" : "border-l-bad")}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="font-medium"><span className="mr-2 text-muted">{i + 1}.</span><span className="whitespace-pre-wrap">{q.body}</span></div>
+                  <div className="font-medium"><span className="mr-2 text-muted">{i + 1}.</span><RichText text={q.body} /></div>
                   <span className={cn("badge shrink-0", skipped ? "" : right ? "badge-good" : "badge-bad")}>
                     {skipped ? <><Minus size={12} className="mr-1" aria-hidden />Skipped</> : right ? <><Check size={12} className="mr-1" aria-hidden />Correct</> : <><X size={12} className="mr-1" aria-hidden />Wrong</>}
                     <span className="ml-1.5 opacity-70">{fmtMarks(q.marks)}</span>
@@ -81,14 +82,14 @@ export function AnswerSheet({ review }: { review: any }) {
                       <li key={o.id} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm",
                         isCorrect ? "border-good/40 bg-good/10" : isChosen ? "border-bad/40 bg-bad/10" : "border-line")}>
                         <span className="w-5 shrink-0 font-medium text-muted">{optionLabel(q.label_style, k)}</span>
-                        <span className="min-w-0 flex-1">{o.body}</span>
+                        <span className="min-w-0 flex-1"><RichText text={o.body} /></span>
                         {isChosen && <span className="shrink-0 text-xs font-medium">Your pick</span>}
                         {isCorrect && <Check size={16} className="shrink-0 text-good" aria-label="Correct answer" />}
                       </li>
                     );
                   })}
                 </ul>
-                {q.explanation ? <div className="mt-3 rounded-2xl border border-brand/20 bg-brand/[0.06] p-4 text-sm"><div className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand">Explanation</div><p className="whitespace-pre-wrap leading-relaxed">{q.explanation}</p></div> : null}
+                {q.explanation ? <div className="mt-3 rounded-2xl border border-brand/20 bg-brand/[0.06] p-4 text-sm"><div className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand">Explanation</div><p className="whitespace-pre-wrap leading-relaxed"><RichText text={q.explanation} /></p></div> : null}
               </li>
             );
           })}

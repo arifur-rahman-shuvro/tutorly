@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireTeacher } from "@/lib/auth";
 import { flash, friendly } from "@/lib/flash";
@@ -162,4 +163,21 @@ export async function fillExamFromBank(formData: FormData) {
   if (pool.length < need) flash(path, "err", `The bank has only ${pool.length} matching question${pool.length === 1 ? "" : "s"} but ${need} more ${need === 1 ? "is" : "are"} needed. Add more questions to the bank or lower the number.`);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   await appendToExam(supabase, exam, pool.slice(0, need));
+}
+
+const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+
+/** Upload a figure for use inside question text. Returns to the bank page with the ready-to-paste markdown. */
+export async function uploadQuestionImage(formData: FormData) {
+  const { supabase } = await requireTeacher();
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) flash("/teacher/bank", "err", "Choose an image first.");
+  if (file.size > 2 * 1024 * 1024) flash("/teacher/bank", "err", "That image is over 2 MB. Make it smaller and try again.");
+  const ext = IMAGE_TYPES[file.type];
+  if (!ext) flash("/teacher/bank", "err", "Use a PNG, JPG, WebP or GIF image.");
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("question-images").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+  if (error) flash("/teacher/bank", "err", friendly(error));
+  const { data } = supabase.storage.from("question-images").getPublicUrl(path);
+  redirect(`/teacher/bank?img=${encodeURIComponent(`![figure](${data.publicUrl})`)}`);
 }

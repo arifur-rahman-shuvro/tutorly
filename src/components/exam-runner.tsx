@@ -1,5 +1,6 @@
 "use client";
 
+import { RichText } from "@/components/rich-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Clock, Flag, Send, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -206,10 +207,10 @@ export function ExamRunner({
                 </button>
               </div>
             </div>
-            <p className="whitespace-pre-wrap text-lg leading-relaxed sm:text-xl">{q.body}</p>
+            <p className="whitespace-pre-wrap text-lg leading-relaxed sm:text-xl"><RichText text={q.body} /></p>
             {q.statements && q.statements.length > 0 && (
               <ol className="mt-3 space-y-1.5 text-[16px] leading-relaxed">
-                {q.statements.map((s, k) => <li key={k} className="flex gap-2"><span className="w-7 shrink-0 text-muted">{romanLabel(k)}.</span><span className="min-w-0 flex-1 whitespace-pre-wrap">{s}</span></li>)}
+                {q.statements.map((s, k) => <li key={k} className="flex gap-2"><span className="w-7 shrink-0 text-muted">{romanLabel(k)}.</span><span className="min-w-0 flex-1 whitespace-pre-wrap"><RichText text={s} /></span></li>)}
               </ol>
             )}
             <fieldset className="mt-5 space-y-2.5">
@@ -220,7 +221,7 @@ export function ExamRunner({
                   <label key={o.id} className={cn("flex min-h-[54px] cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-[16px] transition duration-150 active:scale-[0.995]", on ? "border-brand bg-brand/10 shadow-soft ring-2 ring-brand/20" : "border-line bg-surface hover:border-brand/40 hover:bg-sunken")}>
                     <input type="radio" name={`q-${q.id}`} className="sr-only" checked={on} onChange={() => choose(q.id, o.id)} />
                     <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full border text-sm font-semibold transition-colors", on ? "border-brand bg-brand text-brand-ink" : "border-line text-muted")}>{optionLabel(q.label_style, k)}</span>
-                    <span className="min-w-0 flex-1">{o.body}</span>
+                    <span className="min-w-0 flex-1"><RichText text={o.body} /></span>
                   </label>
                 );
               })}

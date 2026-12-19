@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RichText } from "@/components/rich-text";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
 import { Empty, Field, Flash, PageHeader, Section } from "@/components/ui";
@@ -58,7 +59,7 @@ export default async function ExamBankPicker({ params, searchParams }: PageProps
                 <li key={b.id}>
                   <label className="flex cursor-pointer gap-3 px-4 py-3">
                     <input type="checkbox" name="q" value={b.id} className="mt-1 h-5 w-5 shrink-0 accent-[rgb(var(--brand))]" />
-                    <span className="min-w-0 text-sm"><span className="block font-medium">{b.body}</span>
+                    <span className="min-w-0 text-sm"><span className="block font-medium"><RichText text={b.body} /></span>
                       <span className="text-xs text-muted">{b.difficulty}{b.subject ? ` · ${b.subject}` : ""}{b.chapter ? ` · ${b.chapter}` : ""} · answer {optionLabel(b.label_style, b.correct)} · {b.marks} mark{Number(b.marks) === 1 ? "" : "s"}</span></span>
                   </label>
                 </li>

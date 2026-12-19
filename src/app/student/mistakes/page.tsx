@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RichText } from "@/components/rich-text";
 import { Check, X } from "lucide-react";
 import { requireStudent, type Row } from "@/lib/auth";
 import { Empty, PageHeader } from "@/components/ui";
@@ -38,14 +39,14 @@ export default async function Mistakes() {
           {items.map(({ exam, examId, q }, i) => (
             <li key={i} className="card border-l-4 border-l-bad">
               <div className="mb-1 text-xs text-muted"><Link href={`/student/exams/${examId}`} className="hover:underline">{exam}</Link> · {q.selected ? "Wrong" : "Skipped"}</div>
-              <p className="whitespace-pre-wrap font-medium">{q.body}</p>
+              <p className="font-medium"><RichText text={q.body} /></p>
               <ul className="mt-3 space-y-1.5">
                 {q.options.map((o: any, k: number) => {
                   const right = o.id === q.correct, mine = o.id === q.selected;
                   return (
                     <li key={o.id} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-sm", right ? "border-good/40 bg-good/10" : mine ? "border-bad/40 bg-bad/10" : "border-line")}>
                       <span className="w-5 shrink-0 font-medium text-muted">{optionLabel(q.label_style, k)}</span>
-                      <span className="min-w-0 flex-1">{o.body}</span>
+                      <span className="min-w-0 flex-1"><RichText text={o.body} /></span>
                       {mine && <span className="shrink-0 text-xs font-medium">Your pick</span>}
                       {right ? <Check size={16} className="shrink-0 text-good" aria-label="Correct answer" /> : mine ? <X size={16} className="shrink-0 text-bad" aria-label="Your wrong answer" /> : null}
                     </li>

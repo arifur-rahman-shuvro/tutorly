@@ -23,8 +23,8 @@ const config: Config = {
         bad: "rgb(var(--bad) / <alpha-value>)",
       },
       fontFamily: {
-        serif: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans Bengali", "Helvetica Neue", "Arial", "sans-serif"],
-        sans: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans Bengali", "Helvetica Neue", "Arial", "sans-serif"],
+        serif: ["Noto Sans Bengali Local", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans Bengali", "Helvetica Neue", "Arial", "sans-serif"],
+        sans: ["Noto Sans Bengali Local", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans Bengali", "Helvetica Neue", "Arial", "sans-serif"],
       },
       borderRadius: { xl: "0.75rem", "2xl": "1rem", "3xl": "1.5rem" },
       boxShadow: {

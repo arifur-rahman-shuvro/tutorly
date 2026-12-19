@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RichText } from "@/components/rich-text";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
 import { loadExamQuestions } from "@/lib/exam-questions";
@@ -38,13 +39,13 @@ export default async function PrintPaper({ params, searchParams }: PageProps<{ i
         <ol className="space-y-4">
           {questions.map((q, i) => (
             <li key={i} className="break-inside-avoid text-[15px] leading-relaxed">
-              <p><b>{i + 1}.</b> {q.body} <span className="text-xs">[{q.marks}]</span></p>
+              <p><b>{i + 1}.</b> <RichText text={q.body} /> <span className="text-xs">[{q.marks}]</span></p>
               {q.statements.length > 0 && (
-                <ul className="ml-6 mt-1">{q.statements.map((s, k) => <li key={k}>{romanLabel(k)}. {s}</li>)}</ul>
+                <ul className="ml-6 mt-1">{q.statements.map((s, k) => <li key={k}>{romanLabel(k)}. <RichText text={s} /></li>)}</ul>
               )}
               <ul className="ml-6 mt-1 grid gap-x-6 sm:grid-cols-2">
                 {q.options.map((o, k) => (
-                  <li key={k} className={withKey && k === q.correct ? "font-bold underline" : ""}>{optionLabel(q.labelStyle, k)}. {o}</li>
+                  <li key={k} className={withKey && k === q.correct ? "font-bold underline" : ""}>{optionLabel(q.labelStyle, k)}. <RichText text={o} /></li>
                 ))}
               </ul>
               {withKey && q.explanation && <p className="ml-6 mt-1 text-sm italic">Explanation: {q.explanation}</p>}

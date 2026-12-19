@@ -1,10 +1,12 @@
 import { requireTeacher } from "@/lib/auth";
+import { RichText } from "@/components/rich-text";
 import { Empty, Field, Flash, PageHeader, Section } from "@/components/ui";
 import { ConfirmButton, SubmitButton } from "@/components/client";
 import { PromptMaker } from "@/components/prompt-maker";
 import { optionLabel } from "@/lib/labels";
 import type { Search } from "@/lib/utils";
-import { deleteBankQuestion, importToBank, updateBankMeta } from "./actions";
+import { deleteBankQuestion, importToBank, updateBankMeta, uploadQuestionImage } from "./actions";
+import { CopyButton } from "@/components/client";
 
 export const metadata = { title: "Question bank" };
 const PAGE = 40;
@@ -51,6 +53,24 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
         </form>
       </details>
 
+      <details className="card mb-6" open={!!sp.img}>
+        <summary className="cursor-pointer font-semibold">3. Figures and math (optional)</summary>
+        <p className="mb-3 mt-1 text-sm text-muted">
+          Upload a diagram, then paste the line below into any question, option or explanation (in the JSON, before importing). For equations put them between dollar signs, for example <code>{"$x^2 + y^2 = z^2$"}</code> or <code>{"$\\frac{a}{b}$"}</code>. Write <code>{"\\$"}</code> for a real dollar sign.
+        </p>
+        <form action={uploadQuestionImage} className="flex flex-wrap items-end gap-2">
+          <Field label="Image (PNG, JPG, WebP, GIF, max 2 MB)"><input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" className="input" required /></Field>
+          <SubmitButton pendingText="Uploading…">Upload</SubmitButton>
+        </form>
+        {sp.img ? (
+          <div className="mt-3 rounded-xl border border-line bg-sunken p-3 text-sm">
+            <div className="mb-1 font-medium">Uploaded. Paste this where the figure should appear:</div>
+            <code className="block break-all">{sp.img}</code>
+            <div className="mt-2"><CopyButton text={sp.img} label="Copy" /></div>
+          </div>
+        ) : null}
+      </details>
+
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <Field label="Search"><input name="q" defaultValue={q} className="input" /></Field>
         <Field label="Subject"><select name="subject" defaultValue={subject} className="input"><option value="">All</option>{subjects.map((s) => <option key={s}>{s}</option>)}</select></Field>
@@ -63,7 +83,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
           <div className="space-y-3">
             {(rows ?? []).map((b: any) => (
               <article key={b.id} className="card space-y-2">
-                <p className="whitespace-pre-wrap font-medium">{b.body}</p>
+                <p className="font-medium"><RichText text={b.body} /></p>
                 {b.statements?.length ? <ul className="ml-4 text-sm">{b.statements.map((s: string, i: number) => <li key={i}>{["i", "ii", "iii", "iv", "v", "vi", "vii", "viii"][i]}. {s}</li>)}</ul> : null}
                 <ul className="grid gap-x-4 text-sm sm:grid-cols-2">
                   {b.options.map((o: string, i: number) => <li key={i} className={i === b.correct ? "font-semibold text-emerald-700 dark:text-emerald-400" : ""}>{optionLabel(b.label_style, i)}. {o}</li>)}

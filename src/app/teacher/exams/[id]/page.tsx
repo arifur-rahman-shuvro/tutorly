@@ -1,4 +1,5 @@
 import { fillExamFromBank } from "@/app/teacher/bank/actions";
+import { RichText } from "@/components/rich-text";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
@@ -140,7 +141,7 @@ export default async function ExamEditor({ params, searchParams }: PageProps<{ i
                   {questions.map((q, i) => (
                     <li key={i} className="card !p-4">
                       <div className="flex items-start justify-between gap-3">
-                        <p className="min-w-0 whitespace-pre-wrap text-sm font-medium"><span className="mr-2 text-muted">{i + 1}.</span>{q.body}</p>
+                        <p className="min-w-0 whitespace-pre-wrap text-sm font-medium"><span className="mr-2 text-muted">{i + 1}.</span><RichText text={q.body} /></p>
                         <form action={removeExamQuestion} className="shrink-0"><input type="hidden" name="id" value={id} /><input type="hidden" name="at" value={i} /><ConfirmButton message="Remove this question from the exam? It stays in the bank." className="btn-ghost">Remove</ConfirmButton></form>
                       </div>
                       <p className="mt-1 text-xs text-muted">{q.options.length} options · answer {optionLabel(q.labelStyle, q.correct)} · {q.marks} mark{q.marks === 1 ? "" : "s"}</p>
