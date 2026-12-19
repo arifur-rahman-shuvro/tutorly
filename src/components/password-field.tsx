@@ -7,7 +7,7 @@ export function PasswordField({ id = "password", name = "password", autoComplete
     <div className="relative">
       <input id={id} name={name} type={show ? "text" : "password"} className="input pr-16" autoComplete={autoComplete} required />
       <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}
-        className="absolute inset-y-0 right-2 my-auto h-8 rounded px-2 text-xs text-muted hover:text-fg">
+        className="absolute inset-y-0 right-2 my-auto h-10 min-w-[44px] rounded-lg px-2 text-xs font-medium text-muted hover:text-ink">
         {show ? "Hide" : "Show"}
       </button>
     </div>
