@@ -4,6 +4,7 @@ import { Bell, LogOut, Search } from "lucide-react";
 import { Nav } from "@/components/nav";
 import { ThemeToggle } from "@/components/client";
 import { Logo } from "@/components/logo";
+import { LogoutForm } from "@/components/logout-form";
 import { Avatar } from "@/components/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -42,9 +43,9 @@ export async function Shell({
             </Link>
             <ThemeToggle />
             <span className="mx-1 hidden items-center gap-2 text-sm lg:flex"><Avatar name={name} /><span className="max-w-[10rem] truncate font-medium">{name}</span></span>
-            <form action="/auth/signout" method="post">
+            <LogoutForm>
               <button className="btn btn-ghost btn-icon btn-sm" aria-label="Log out" title="Log out"><LogOut size={18} /></button>
-            </form>
+            </LogoutForm>
           </div>
         </div>
       </header>

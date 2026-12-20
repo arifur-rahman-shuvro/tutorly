@@ -6,6 +6,7 @@ import { Field } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
 import { saveRecoveryEmail } from "@/app/account-actions";
 import { PushSettings } from "@/components/push-settings";
+import { loadPushSettings } from "@/lib/push-settings-data";
 import type { Search } from "@/lib/utils";
 
 export const metadata = { title: "Settings" };
@@ -14,7 +15,7 @@ export default async function StudentSettings({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const { supabase, profile } = await requireStudent();
   const { data: me } = await supabase.from("profiles").select("recovery_email").eq("id", profile.id).maybeSingle();
-  const { data: pp } = await supabase.from("push_prefs").select("muted_kinds").eq("user_id", profile.id).maybeSingle();
+  const push = await loadPushSettings(supabase, profile.id);
   const { data: groups } = await supabase.from("groups").select("id, name").order("name");
   return (
     <>
@@ -31,14 +32,7 @@ export default async function StudentSettings({ searchParams }: { searchParams: 
           <p className="hint mt-3">To change your name or phone number, ask your teacher.</p>
           <div className="mt-4 flex items-center gap-3 border-t border-line pt-4"><ThemeToggle /><span className="text-sm text-muted">Light or dark theme</span></div>
         </div>
-        <PushSettings muted={pp?.muted_kinds ?? []} kinds={[
-          { kind: "exam", label: "Exams and quizzes", hint: "When a new one is published" },
-          { kind: "homework", label: "Homework", hint: "New homework" },
-          { kind: "notice", label: "Notices", hint: "Messages from your teacher" },
-          { kind: "resource", label: "New notes", hint: "Study material" },
-          { kind: "reply", label: "Answers to your questions", hint: "When your teacher replies" },
-          { kind: "feedback", label: "Homework feedback", hint: "When your work is reviewed" },
-        ]} />
+        <PushSettings role="student" initial={push.initial} devices={push.devices} />
         <PasswordForm base="/student" />
         <form action={saveRecoveryEmail} className="card space-y-3">
           <h2 className="text-lg font-semibold">Recovery email</h2>

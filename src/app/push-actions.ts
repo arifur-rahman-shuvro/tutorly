@@ -5,7 +5,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureConfig, pushTest } from "@/lib/push";
-import { PUSH_KINDS } from "@/lib/push-format";
+import { PUSH_KINDS } from "@/lib/notification-templates";
+import { validTimeZone } from "@/lib/quiet-hours";
 
 async function me() {
   const supabase = await createClient();
@@ -45,11 +46,34 @@ export async function removePushSubscription(endpoint: string): Promise<{ ok: bo
   return { ok: true };
 }
 
-export async function savePushMuted(muted: string[]): Promise<{ ok: boolean }> {
+const HM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const Prefs = z.object({
+  enabled: z.boolean(), sound: z.boolean(), vibrate: z.boolean(),
+  min_priority: z.enum(["low", "normal", "urgent"]),
+  muted: z.array(z.string()).max(30),
+  quiet_enabled: z.boolean(), quiet_start: HM, quiet_end: HM,
+  tz: z.string().max(60).refine(validTimeZone, "Unknown time zone"),
+  exam_remind_30m: z.boolean(), exam_remind_1d: z.boolean(), hw_remind_24h: z.boolean(), hw_remind_1h: z.boolean(),
+  lang: z.enum(["en", "bn"]),
+});
+export type PushPrefsInput = z.infer<typeof Prefs>;
+
+/** Saves all notification preferences. Muting never stops the in-app notification, only the phone alert. */
+export async function savePushPrefs(input: unknown): Promise<{ ok: boolean; error?: string }> {
   const { supabase, user } = await me();
-  const clean = muted.filter((k): k is string => (PUSH_KINDS as readonly string[]).includes(k));
-  const { error } = await supabase.from("push_prefs").upsert({ user_id: user.id, muted_kinds: clean, updated_at: new Date().toISOString() });
-  return { ok: !error };
+  const p = Prefs.safeParse(input);
+  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Invalid settings." };
+  const { muted, ...rest } = p.data;
+  const muted_kinds = muted.filter((k) => (PUSH_KINDS as readonly string[]).includes(k));
+  const { error } = await supabase.from("push_prefs").upsert({ user_id: user.id, ...rest, muted_kinds, updated_at: new Date().toISOString() });
+  return error ? { ok: false, error: "Could not save. Try again." } : { ok: true };
+}
+
+export async function removeDevice(id: string): Promise<{ ok: boolean }> {
+  const { supabase } = await me();
+  if (!z.string().uuid().safeParse(id).success) return { ok: false };
+  await supabase.from("push_subscriptions").delete().eq("id", id); // RLS: own devices only
+  return { ok: true };
 }
 
 export async function sendTestPush(): Promise<{ sent: number }> {

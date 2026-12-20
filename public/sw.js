@@ -16,17 +16,24 @@ self.addEventListener("push", (event) => {
     tag: d.tag || undefined,
     renotify: !!d.tag,
     timestamp: d.at || Date.now(),
-    vibrate: d.vibrate || [120, 60, 120],
+    vibrate: d.vibrate || [],
+    silent: !!d.silent,
     requireInteraction: !!d.requireInteraction,
     actions: (d.actions || []).slice(0, 2),
     data: { url: d.url || "/", id: d.id || null },
   };
+  if (d.image) opts.image = d.image; // ignored by browsers that do not support it
   const tasks = [self.registration.showNotification(title, opts)];
   if (typeof d.unread === "number" && "setAppBadge" in self.navigator) {
     tasks.push((d.unread > 0 ? self.navigator.setAppBadge(d.unread) : self.navigator.clearAppBadge()).catch(() => {}));
   }
   event.waitUntil(Promise.all(tasks));
 });
+
+function click(id) {
+  if (!id || id === "test") return;
+  fetch("/api/push/click", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});
+}
 
 async function markRead(id) {
   if (!id || id === "test") return;
@@ -42,6 +49,7 @@ async function markRead(id) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const { url, id } = event.notification.data || {};
+  click(id);
   if (event.action === "read") { event.waitUntil(markRead(id)); return; }
   event.waitUntil((async () => {
     const target = new URL(url || "/", self.location.origin).href;

@@ -1,41 +1,52 @@
-/** Turns a notification row into a rich push message. Pure, so it can be unit tested. */
+import { renderNotification, defaultPriority, type Lang, type Params, type Priority, type Role } from "./notification-templates.ts";
+
+export { PUSH_KINDS } from "./notification-templates.ts";
 export type PushAction = { action: string; title: string };
 export type PushMessageData = {
-  title: string; body: string; url: string; id: string; kind: string; tag: string;
-  unread: number; actions: PushAction[]; requireInteraction: boolean; vibrate: number[]; at: number;
+  title: string; body: string; url: string; id: string; kind: string; tag: string; priority: Priority;
+  unread: number; actions: PushAction[]; requireInteraction: boolean; vibrate: number[]; silent: boolean;
+  image?: string; ttl: number; at: number;
 };
+export type PushNotification = { id: string; kind: string; title: string; link: string | null; params?: Params; priority?: string | null };
+export type PushContext = { unread: number; lang?: Lang; role?: Role; quiet?: boolean; sound?: boolean; vibrate?: boolean; imageHost?: string; now?: number };
 
-const KINDS: Record<string, { emoji: string; label: string; open: string; urgent?: boolean }> = {
-  exam: { emoji: "📝", label: "Exam", open: "Open exam", urgent: true },
-  homework: { emoji: "📚", label: "Homework", open: "Open homework" },
-  notice: { emoji: "📢", label: "Notice", open: "Read notice", urgent: true },
-  resource: { emoji: "📖", label: "New note", open: "Open note" },
-  reply: { emoji: "💬", label: "Answer", open: "See answer" },
-  feedback: { emoji: "✅", label: "Feedback", open: "See feedback" },
-  problem: { emoji: "❓", label: "Question", open: "Answer now" },
-  reset: { emoji: "🔑", label: "Password", open: "Open" },
-  test: { emoji: "🔔", label: "Test", open: "Open" },
-};
-
-export function pushKindLabel(kind: string): string {
-  return KINDS[kind]?.label ?? "Update";
+/** Only links inside the person's own area are ever put in a push. */
+export function safeLink(link: string | null, role: Role): string {
+  const base = role === "teacher" ? "/teacher" : "/student";
+  if (!link || !link.startsWith("/") || link.startsWith("//")) return "/";
+  return link === base || link.startsWith(base + "/") ? link : "/";
 }
-export const PUSH_KINDS = ["exam", "homework", "notice", "resource", "reply", "feedback", "problem"] as const;
 
-export function formatPush(n: { id: string; kind: string; title: string; link: string | null }, unread: number, now = Date.now()): PushMessageData {
-  const k = KINDS[n.kind] ?? { emoji: "🔔", label: "Update", open: "Open" };
-  const url = n.link && n.link.startsWith("/") ? n.link : "/";
-  // "New exam: Chapter 3 test" -> title "📝 New exam", body "Chapter 3 test"
-  const m = /^([^:]{1,40}):\s*(.+)$/.exec(n.title);
-  const title = `${k.emoji} ${m ? m[1] : k.label}`;
-  const body = m ? m[2] : n.title;
+/** Optional picture: https, our own storage host, public bucket path, short. Anything else is dropped. */
+export function safeImage(url: unknown, host?: string): string | undefined {
+  if (typeof url !== "string" || url.length > 400 || !host) return undefined;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || u.hostname !== host || !u.pathname.startsWith("/storage/v1/object/public/")) return undefined;
+    return u.toString();
+  } catch { return undefined; }
+}
+
+export function formatPush(n: PushNotification, ctx: PushContext): PushMessageData {
+  const role = ctx.role ?? "student";
+  const r = renderNotification(n, ctx.lang ?? "en", role);
+  const priority = r.priority ?? defaultPriority(n.kind);
+  const url = safeLink(n.link, role);
+  const quiet = !!ctx.quiet;
+  const urgent = priority === "urgent";
+  const silent = quiet || ctx.sound === false; // the web has one switch for sound and vibration together
+  const vibrate = silent || ctx.vibrate === false ? [] : urgent ? [200, 100, 200, 100, 300] : priority === "low" ? [80] : [120, 60, 120];
   return {
-    title, body: body.slice(0, 160), url, id: n.id, kind: n.kind,
-    tag: `${n.kind}-${url}`, // same item twice replaces instead of stacking
-    unread,
-    actions: [{ action: "open", title: k.open }, { action: "read", title: "Mark as read" }],
-    requireInteraction: !!k.urgent,
-    vibrate: k.urgent ? [180, 80, 180, 80, 260] : [120, 60, 120],
-    at: now,
+    title: `${r.emoji} ${r.title}`.slice(0, 80),
+    body: r.body.slice(0, 160),
+    url, id: n.id, kind: n.kind, priority,
+    tag: `${n.kind}-${url}`,
+    unread: ctx.unread,
+    actions: [{ action: "open", title: r.open }, { action: "read", title: (ctx.lang ?? "en") === "bn" ? "পড়া হয়েছে" : "Mark as read" }],
+    requireInteraction: !quiet && (urgent || n.kind === "exam" || n.kind === "notice"),
+    vibrate, silent,
+    image: safeImage((n.params as { image?: unknown } | null)?.image, ctx.imageHost),
+    ttl: n.kind.endsWith("_reminder") ? 45 * 60 : urgent ? 3600 : 86400,
+    at: ctx.now ?? Date.now(),
   };
 }

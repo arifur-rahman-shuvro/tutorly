@@ -51,3 +51,14 @@ Students may save a recovery email (teacher form or Student settings). It is nev
 ## Push notifications
 
 Every row in `notifications` (new exam, homework, notice, note, answer, feedback, student question, password-reset request) is also pushed to the user's devices. A database trigger (`pg_net`) calls `/api/push/send` with a shared secret; the Worker encrypts the message (Web Push, VAPID, WebCrypto) and sends it. VAPID keys and the secret are created automatically on first use and stored in the private `push_config` table (no policies, service role only), so nothing extra is needed in Cloudflare. Users turn it on in Settings (or the home-page prompt), can mute kinds, and send a test. `public/sw.js` shows the notification with Open / Mark as read buttons and sets the app badge. Android Chrome works in the browser; iPhone needs the app added to the Home Screen.
+
+### Notification Center, reminders and monitoring
+
+- **Center**: `/student/notifications` and `/teacher/notifications`: All/Unread/Read, grouped by day, mark one/all read, delete one, clear read or all (with confirmation), 30 per page. Refreshes when the tab is shown again (no polling), so read state follows you across devices.
+- **No duplicates**: every event has an `event_key`; `(user_id, event_key)` is unique and all inserts use `on conflict do nothing`. Push is claimed per (notification, device) in `push_deliveries`, so a repeated call sends nothing new.
+- **Reminders**: pg_cron runs `generate_reminders()` every 5 minutes. Exam: 30 minutes (default) and 1 day (optional) before `window_start`. Homework: 24 hours (default) and 1 hour (optional) before `deadline`. Only assigned students who have not finished; the key contains the scheduled time, so a rescheduled item gets a fresh reminder, and an unpublished exam gets none. A short grace window covers brief downtime; old reminders are never sent late.
+- **Delivery log** (`push_deliveries`, no user ids, no message text): pending/sent/failed/expired/retry/skipped, attempts, HTTP status, tap time. Temporary failures (network, 429, 5xx) retry after 1, 5 and 30 minutes, then stop. 404/410 removes the device. "Sent" means the push service accepted it, not that the phone displayed it.
+- **Quiet hours** use the person's time zone and overnight ranges; alerts still arrive, silently. Sound off also turns vibration off (browser limit).
+- **Priority**: urgent (reminders about to start), normal, low (notes, feedback). Templates for English and Bangla live in `src/lib/notification-templates.ts`.
+- **Report**: `/teacher/notifications/analytics` (totals only, date range).
+- Logging out removes that device's subscription. Student deletion/anonymisation removes theirs.

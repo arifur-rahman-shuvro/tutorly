@@ -20,6 +20,44 @@ export async function markAllRead(formData: FormData) {
   flash(`${base}/notifications`, "ok", "All marked as read.");
 }
 
+const baseOf = (v: FormDataEntryValue | null) => (String(v) === "/teacher" ? "/teacher" : "/student");
+
+/** Mark one notification read (owner only, enforced by RLS and the user_id filter). */
+export async function markOneRead(formData: FormData) {
+  const supabase = await createClient();
+  const id = UUID.parse(formData.get("id"));
+  const base = baseOf(formData.get("base"));
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id).eq("user_id", user.id).is("read_at", null);
+  revalidatePath("/", "layout");
+  redirect(String(formData.get("back") ?? "").startsWith(`${base}/notifications`) ? String(formData.get("back")) : `${base}/notifications`);
+}
+
+export async function deleteNotification(formData: FormData) {
+  const supabase = await createClient();
+  const id = UUID.parse(formData.get("id"));
+  const base = baseOf(formData.get("base"));
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  await supabase.from("notifications").delete().eq("id", id).eq("user_id", user.id);
+  revalidatePath("/", "layout");
+  redirect(String(formData.get("back") ?? "").startsWith(`${base}/notifications`) ? String(formData.get("back")) : `${base}/notifications`);
+}
+
+/** scope "read" removes only notifications already read; "all" clears the whole history. */
+export async function clearNotifications(formData: FormData) {
+  const supabase = await createClient();
+  const base = baseOf(formData.get("base"));
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  let q = supabase.from("notifications").delete().eq("user_id", user.id);
+  if (String(formData.get("scope")) === "read") q = q.not("read_at", "is", null);
+  await q;
+  revalidatePath("/", "layout");
+  flash(`${base}/notifications`, "ok", String(formData.get("scope")) === "read" ? "Read notifications cleared." : "Notification history cleared.");
+}
+
 /** Marks one notification read and sends the user to the item. */
 export async function openNotification(formData: FormData) {
   const supabase = await createClient();
