@@ -47,3 +47,7 @@ Import the repo, set the four env vars, deploy. The service-role key must only b
 ## Email codes for forgotten passwords (optional)
 
 Students may save a recovery email (teacher form or Student settings). It is never required. When `BREVO_API_KEY` and `MAIL_FROM` are set as runtime variables, the "Forgot your password?" page offers a 6-digit code by email (valid 10 minutes, 5 tries, 60 s between requests). Without them, the phone-request and teacher-assisted reset still work. Brevo free plan: 300 emails/day; verify the sender address in Brevo first.
+
+## Push notifications
+
+Every row in `notifications` (new exam, homework, notice, note, answer, feedback, student question, password-reset request) is also pushed to the user's devices. A database trigger (`pg_net`) calls `/api/push/send` with a shared secret; the Worker encrypts the message (Web Push, VAPID, WebCrypto) and sends it. VAPID keys and the secret are created automatically on first use and stored in the private `push_config` table (no policies, service role only), so nothing extra is needed in Cloudflare. Users turn it on in Settings (or the home-page prompt), can mute kinds, and send a test. `public/sw.js` shows the notification with Open / Mark as read buttons and sets the app badge. Android Chrome works in the browser; iPhone needs the app added to the Home Screen.

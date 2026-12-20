@@ -183,6 +183,7 @@ export async function removePersonalData(formData: FormData) {
   await admin.from("problems").update({ image_path: null }).eq("student_id", id);
   await admin.from("homework_submissions").update({ image_paths: [] }).eq("student_id", id);
   await admin.from("notifications").delete().eq("user_id", id);
+  await admin.from("push_subscriptions").delete().eq("user_id", id);
   await admin.from("group_members").update({ left_at: new Date().toISOString() }).eq("student_id", id).is("left_at", null);
   await admin.from("profiles").update({ full_name: "Former student", phone: null, guardian_phone: null, recovery_email: null, status: "removed", deactivated_at: new Date().toISOString() }).eq("id", id);
   await admin.auth.admin.updateUserById(id, { ban_duration: "876000h", password: generatePassword(24) });

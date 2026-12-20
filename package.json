@@ -18,6 +18,7 @@
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@opennextjs/cloudflare": "^1.21.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.47.10",

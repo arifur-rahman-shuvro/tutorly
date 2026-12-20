@@ -1,4 +1,5 @@
 import { PinnedNotices } from "@/components/pinned-notices";
+import { PushPrompt } from "@/components/push-settings";
 import Link from "next/link";
 import { ArrowRight, BookPlus, Database, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardPlus, FilePlus2, GraduationCap, Megaphone, MessageCircleQuestion, UserPlus, Users, UsersRound, Wallet } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
@@ -76,6 +77,7 @@ export default async function TeacherToday() {
 
   return (
     <>
+      <PushPrompt />
       <PinnedNotices role="teacher" supabase={supabase} />
       {(backupAge === null || backupAge >= 14) && active > 0 && (
         <section className="card mb-5 border-warn/40" aria-label="Backup reminder">

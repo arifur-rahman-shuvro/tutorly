@@ -1,4 +1,5 @@
 import { PinnedNotices } from "@/components/pinned-notices";
+import { PushPrompt } from "@/components/push-settings";
 import Link from "next/link";
 import { ArrowRight, CalendarClock, ClipboardCheck, GraduationCap, MessageCirclePlus } from "lucide-react";
 import { requireStudent, type Row } from "@/lib/auth";
@@ -48,6 +49,7 @@ export default async function StudentHome() {
 
   return (
     <>
+      <PushPrompt />
       <PinnedNotices role="student" supabase={supabase} />
       <div className="card-hero relative mb-6 overflow-hidden rounded-3xl border p-5 shadow-pop sm:p-8">
         <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/25 blur-3xl" aria-hidden />

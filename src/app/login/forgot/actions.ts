@@ -45,7 +45,10 @@ export async function requestPasswordReset(formData: FormData) {
     await admin.from("login_attempts").insert({ student_code: code, ip, succeeded: false });
   } else {
     const { count } = await admin.from("password_reset_requests").select("id", { count: "exact", head: true }).eq("student_id", p.id).eq("status", "open");
-    if (!count) await admin.from("password_reset_requests").insert({ student_id: p.id, ip });
+    if (!count) {
+      await admin.from("password_reset_requests").insert({ student_id: p.id, ip });
+      await admin.rpc("notify_teacher", { p_kind: "reset", p_title: `Password reset: ${code} asked for a new password`, p_link: "/teacher" });
+    }
   }
   back("ok", "Request sent. If the ID and phone number match, your teacher has been notified and will give you a new password.");
 }

@@ -5,12 +5,14 @@ import { SubmitButton, ThemeToggle } from "@/components/client";
 import { PasswordForm } from "@/components/password-form";
 import type { Search } from "@/lib/utils";
 import { saveTeacherSettings } from "@/app/account-actions";
+import { PushSettings } from "@/components/push-settings";
 
 export const metadata = { title: "Settings" };
 
 export default async function TeacherSettings({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const { supabase, profile, user } = await requireTeacher();
+  const { data: pp } = await supabase.from("push_prefs").select("muted_kinds").eq("user_id", profile.id).maybeSingle();
   const { data: s } = await supabase.from("settings").select("*").eq("id", 1).single();
   return (
     <>
@@ -37,6 +39,10 @@ export default async function TeacherSettings({ searchParams }: { searchParams: 
         </form>
 
         <div className="space-y-4">
+          <PushSettings muted={pp?.muted_kinds ?? []} kinds={[
+            { kind: "problem", label: "Student questions", hint: "When a student asks something" },
+            { kind: "homework", label: "Homework submitted", hint: "When a student hands in work" },
+          ]} />
           <PasswordForm base="/teacher" />
           <div className="card space-y-3">
             <h2 className="text-lg font-semibold">Theme</h2>
