@@ -66,3 +66,4 @@ exception when others then
 end $$;
 create trigger push_on_notification after insert on public.notifications
   for each row execute function public.trg_push_notification();
+revoke all on function public.trg_push_notification() from public, anon, authenticated;
