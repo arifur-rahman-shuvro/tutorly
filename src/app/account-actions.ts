@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireTeacher } from "@/lib/auth";
+import { requireTeacher, requireStudent } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { flash, friendly } from "@/lib/flash";
 
 const UUID = z.string().uuid();
@@ -89,4 +90,16 @@ export async function setNewPassword(formData: FormData) {
   if (error) flash("/reset-password", "err", error.message);
   const role = (user!.app_metadata as { role?: string } | undefined)?.role;
   flash(role === "teacher" ? "/teacher/settings" : "/student/settings", "ok", "Password changed.");
+}
+
+/** A student saves or clears the email that password-reset codes are sent to. */
+export async function saveRecoveryEmail(formData: FormData) {
+  const { user } = await requireStudent();
+  const raw = String(formData.get("email") ?? "").trim();
+  const parsed = z.string().max(200).refine((v) => v === "" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Enter a valid email address.").safeParse(raw);
+  if (!parsed.success) flash("/student/settings", "err", parsed.error.issues[0].message);
+  const admin = createAdminClient();
+  const { error } = await admin.from("profiles").update({ recovery_email: parsed.data || null }).eq("id", user.id);
+  if (error) flash("/student/settings", "err", friendly(error));
+  flash("/student/settings", "ok", parsed.data ? "Recovery email saved." : "Recovery email removed.");
 }

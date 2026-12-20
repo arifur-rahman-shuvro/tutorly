@@ -43,3 +43,7 @@ Import the repo, set the four env vars, deploy. The service-role key must only b
 - Images (homework photos, problem photos) are compressed in the browser and stored in one private bucket, readable only by their owner and the teacher. Question figures go to a separate public bucket (`question-images`, teacher upload only); put `![](url)` in question text and `$math$` for equations.
 - Backup: Settings → Export backup (JSON); the dashboard reminds you every 14 days. The free Supabase plan has no automatic backup. Check Supabase free-tier limits for your own usage; they were not verified here.
 - Not covered by automated tests: logged-in browser journeys (they need a live Supabase project). Run through the flows once after setup.
+
+## Email codes for forgotten passwords (optional)
+
+Students may save a recovery email (teacher form or Student settings). It is never required. When `BREVO_API_KEY` and `MAIL_FROM` are set as runtime variables, the "Forgot your password?" page offers a 6-digit code by email (valid 10 minutes, 5 tries, 60 s between requests). Without them, the phone-request and teacher-assisted reset still work. Brevo free plan: 300 emails/day; verify the sender address in Brevo first.

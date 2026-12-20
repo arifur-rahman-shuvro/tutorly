@@ -14,13 +14,14 @@ const UUID = z.string().uuid();
 const name = z.string().trim().min(2, "Enter the student's name.").max(120);
 const phoneOptional = z.string().trim().max(40).optional().transform((v) => v || null)
   .refine((v) => v === null || normalizePhone(v) !== null, PHONE_HELP).transform((v) => (v === null ? null : normalizePhone(v)));
+const email = z.string().trim().max(200).optional().transform((v) => v || null).refine((v) => v === null || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Enter a valid email address or leave it empty.");
 const phone = z.string().trim().min(1, "Enter the student's phone number.").max(40)
   .refine((v) => normalizePhone(v) !== null, PHONE_HELP).transform((v) => normalizePhone(v) as string);
 
 type Ctx = Awaited<ReturnType<typeof requireTeacher>>;
 
 /** Creates the login + profile (+ memberships). Returns the credential or an error message. */
-async function createOne(ctx: Ctx, input: { name: string; phone: string | null; guardian: string | null; password?: string; groupIds: string[] }) {
+async function createOne(ctx: Ctx, input: { name: string; phone: string | null; guardian: string | null; recoveryEmail?: string | null; password?: string; groupIds: string[] }) {
   const admin = createAdminClient();
   const { data: code, error: codeErr } = await ctx.supabase.rpc("next_student_code");
   if (codeErr || !code) return { error: friendly(codeErr) };
@@ -33,7 +34,7 @@ async function createOne(ctx: Ctx, input: { name: string; phone: string | null; 
   if (error || !data.user) return { error: error?.message ?? "Could not create the login." };
 
   const { error: pErr } = await admin.from("profiles").insert({
-    id: data.user.id, role: "student", full_name: input.name, student_code: code, phone: input.phone, guardian_phone: input.guardian,
+    id: data.user.id, role: "student", full_name: input.name, student_code: code, phone: input.phone, guardian_phone: input.guardian, recovery_email: input.recoveryEmail ?? null,
   });
   if (pErr) {
     await admin.auth.admin.deleteUser(data.user.id);
@@ -49,14 +50,14 @@ const groupIdsFrom = (fd: FormData) => fd.getAll("groups").map(String).filter((g
 
 export async function createStudent(formData: FormData) {
   const ctx = await requireTeacher();
-  const parsed = z.object({ name, phone, guardian: phoneOptional, password: z.string().max(100).optional() }).safeParse({
-    name: formData.get("name"), phone: String(formData.get("phone") ?? ""), guardian: formData.get("guardian") || undefined,
+  const parsed = z.object({ name, phone, guardian: phoneOptional, email, password: z.string().max(100).optional() }).safeParse({
+    name: formData.get("name"), phone: String(formData.get("phone") ?? ""), guardian: formData.get("guardian") || undefined, email: formData.get("email") || undefined,
     password: String(formData.get("password") || "") || undefined,
   });
   if (!parsed.success) flash("/teacher/students/new", "err", parsed.error.issues[0].message);
   if (parsed.data.password && parsed.data.password.length < 6) flash("/teacher/students/new", "err", "Password must be at least 6 characters.");
 
-  const res = await createOne(ctx, { name: parsed.data.name, phone: parsed.data.phone, guardian: parsed.data.guardian, password: parsed.data.password, groupIds: groupIdsFrom(formData) });
+  const res = await createOne(ctx, { name: parsed.data.name, phone: parsed.data.phone, guardian: parsed.data.guardian, recoveryEmail: parsed.data.email, password: parsed.data.password, groupIds: groupIdsFrom(formData) });
   if (res.error || !res.credential) flash("/teacher/students/new", "err", res.error ?? "Could not create the student.");
   await setCredentials([res.credential]);
   revalidatePath("/teacher/students");
@@ -91,11 +92,11 @@ export async function updateStudent(formData: FormData) {
   const { supabase } = await requireTeacher();
   const id = UUID.parse(formData.get("id"));
   const path = `/teacher/students/${id}`;
-  const parsed = z.object({ name, phone, guardian: phoneOptional }).safeParse({
-    name: formData.get("name"), phone: String(formData.get("phone") ?? ""), guardian: formData.get("guardian") || undefined,
+  const parsed = z.object({ name, phone, guardian: phoneOptional, email }).safeParse({
+    name: formData.get("name"), phone: String(formData.get("phone") ?? ""), guardian: formData.get("guardian") || undefined, email: formData.get("email") || undefined,
   });
   if (!parsed.success) flash(path, "err", parsed.error.issues[0].message);
-  const { error } = await supabase.from("profiles").update({ full_name: parsed.data.name, phone: parsed.data.phone, guardian_phone: parsed.data.guardian }).eq("id", id);
+  const { error } = await supabase.from("profiles").update({ full_name: parsed.data.name, phone: parsed.data.phone, guardian_phone: parsed.data.guardian, recovery_email: parsed.data.email }).eq("id", id);
   if (error) flash(path, "err", friendly(error));
   revalidatePath(path);
   flash(path, "ok", "Profile saved.");
@@ -183,7 +184,7 @@ export async function removePersonalData(formData: FormData) {
   await admin.from("homework_submissions").update({ image_paths: [] }).eq("student_id", id);
   await admin.from("notifications").delete().eq("user_id", id);
   await admin.from("group_members").update({ left_at: new Date().toISOString() }).eq("student_id", id).is("left_at", null);
-  await admin.from("profiles").update({ full_name: "Former student", phone: null, guardian_phone: null, status: "removed", deactivated_at: new Date().toISOString() }).eq("id", id);
+  await admin.from("profiles").update({ full_name: "Former student", phone: null, guardian_phone: null, recovery_email: null, status: "removed", deactivated_at: new Date().toISOString() }).eq("id", id);
   await admin.auth.admin.updateUserById(id, { ban_duration: "876000h", password: generatePassword(24) });
   await admin.rpc("log_activity", { p_actor: null, p_action: "delete", p_summary: `Personal data removed for ${p.student_code}`, p_link: null }).then(() => {}, () => {});
   revalidatePath("/teacher", "layout");

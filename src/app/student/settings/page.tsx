@@ -2,6 +2,9 @@ import { requireStudent } from "@/lib/auth";
 import { Flash, PageHeader } from "@/components/ui";
 import { ThemeToggle } from "@/components/client";
 import { PasswordForm } from "@/components/password-form";
+import { Field } from "@/components/ui";
+import { SubmitButton } from "@/components/client";
+import { saveRecoveryEmail } from "@/app/account-actions";
 import type { Search } from "@/lib/utils";
 
 export const metadata = { title: "Settings" };
@@ -9,6 +12,7 @@ export const metadata = { title: "Settings" };
 export default async function StudentSettings({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const { supabase, profile } = await requireStudent();
+  const { data: me } = await supabase.from("profiles").select("recovery_email").eq("id", profile.id).maybeSingle();
   const { data: groups } = await supabase.from("groups").select("id, name").order("name");
   return (
     <>
@@ -26,6 +30,12 @@ export default async function StudentSettings({ searchParams }: { searchParams: 
           <div className="mt-4 flex items-center gap-3 border-t border-line pt-4"><ThemeToggle /><span className="text-sm text-muted">Light or dark theme</span></div>
         </div>
         <PasswordForm base="/student" />
+        <form action={saveRecoveryEmail} className="card space-y-3">
+          <h2 className="text-lg font-semibold">Recovery email</h2>
+          <p className="hint">Optional. If you forget your password, we send a 6-digit code to this email so you can choose a new one yourself.</p>
+          <Field label="Email"><input name="email" type="email" defaultValue={me?.recovery_email ?? ""} className="input" autoComplete="email" maxLength={200} /></Field>
+          <SubmitButton>Save email</SubmitButton>
+        </form>
       </div>
     </>
   );

@@ -10,7 +10,7 @@ import type { Search } from "@/lib/utils";
 export const metadata: Metadata = { title: "Log in" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { err } = await searchParams;
+  const { err, ok } = await searchParams;
   return (
     <main className="fade-in grid min-h-screen place-items-center px-4 py-10">
       <div className="absolute right-3 top-3"><ThemeToggle /></div>
@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mt-1 text-sm text-muted">Your teaching, simplified.</p>
         </div>
         <div className="glass-strong rounded-3xl p-5 shadow-pop sm:p-6">
-          <Flash err={err} />
+          <Flash ok={ok} err={err} />
           <form action={login} className="space-y-4">
             <div>
               <label className="label" htmlFor="id">Student ID</label>
