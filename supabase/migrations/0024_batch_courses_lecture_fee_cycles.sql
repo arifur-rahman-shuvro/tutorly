@@ -132,7 +132,10 @@ begin
     coalesce((select sum(p.amount) from public.payments p
       where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0)
   from public.student_fees f
-  on conflict (student_id, group_id) do nothing;
+  on conflict (student_id, group_id) do update set
+    opening_balance = excluded.opening_balance,
+    payments_before_snapshot = excluded.payments_before_snapshot,
+    snapshotted_at = now();
 end $$;
 
 alter table public.groups
