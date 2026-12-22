@@ -12,6 +12,8 @@ export async function createBatchLecture(formData: FormData) {
   const { supabase } = await requireTeacher();
   const group = UUID.parse(formData.get("group"));
   const path = `/teacher/groups/${group}`;
+  const { data: batch } = await supabase.from("groups").select("archived_at").eq("id", group).maybeSingle();
+  if (!batch || batch.archived_at) flash(path, "err", "This batch is unavailable for new lectures.");
   const p = z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid lecture date."),
     topic: z.string().trim().max(200).optional(),
@@ -30,6 +32,8 @@ export async function completeBatchLecture(formData: FormData) {
   const group = UUID.parse(formData.get("group"));
   const session = UUID.parse(formData.get("session"));
   const path = `/teacher/groups/${group}`;
+  const { data: sessionRow } = await supabase.from("lecture_sessions").select("group_id").eq("id", session).maybeSingle();
+  if (!sessionRow || sessionRow.group_id !== group) flash(path, "err", "This lecture does not belong to the selected batch.");
   const { data, error } = await supabase.rpc("complete_batch_lecture", { p_session: session });
   if (error) {
     const message = error.message ?? "";
