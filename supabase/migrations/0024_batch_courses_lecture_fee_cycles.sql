@@ -1,7 +1,5 @@
 -- 0024: multi-course batches and immutable 12-lecture fee cycles.
 -- The legacy groups.course_id column is intentionally retained as a compatibility pointer.
--- Briefly block writes while the legacy course and fee balances are snapshotted.
-lock table public.groups, public.student_fees, public.payments in share mode;
 
 create table public.batch_courses (
   group_id uuid not null references public.groups(id) on delete cascade,
@@ -11,9 +9,13 @@ create table public.batch_courses (
 );
 create index batch_courses_course_idx on public.batch_courses(course_id, group_id);
 
-insert into public.batch_courses(group_id, course_id)
-select id, course_id from public.groups where course_id is not null
-on conflict do nothing;
+do $
+begin
+  lock table public.groups in share mode;
+  insert into public.batch_courses(group_id, course_id)
+    select id, course_id from public.groups where course_id is not null
+    on conflict do nothing;
+end $;
 
 alter table public.batch_courses enable row level security;
 create policy teacher_all on public.batch_courses for all to authenticated
@@ -100,18 +102,22 @@ create table public.fee_opening_balances (
   primary key (student_id, group_id)
 );
 
-insert into public.fee_opening_balances(student_id, group_id, opening_balance, payments_before_snapshot)
-select f.student_id, f.group_id,
-  round(
-    greatest(f.monthly_fee - f.discount, 0) * public.fee_months(f.start_month, f.end_month)
-    - coalesce((select sum(p.amount) from public.payments p
-      where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0),
-    2
-  ),
-  coalesce((select sum(p.amount) from public.payments p
-    where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0)
-from public.student_fees f
-on conflict (student_id, group_id) do nothing;
+do $
+begin
+  lock table public.student_fees, public.payments in share mode;
+  insert into public.fee_opening_balances(student_id, group_id, opening_balance, payments_before_snapshot)
+  select f.student_id, f.group_id,
+    round(
+      greatest(f.monthly_fee - f.discount, 0) * public.fee_months(f.start_month, f.end_month)
+      - coalesce((select sum(p.amount) from public.payments p
+        where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0),
+      2
+    ),
+    coalesce((select sum(p.amount) from public.payments p
+      where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0)
+  from public.student_fees f
+  on conflict (student_id, group_id) do nothing;
+end $;
 
 alter table public.groups
   add column fee_cycle_lectures integer not null default 0 check (fee_cycle_lectures between 0 and 11),
