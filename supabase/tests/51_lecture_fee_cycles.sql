@@ -3,12 +3,10 @@ do $$
 declare
   g3 uuid := 'cccccccc-0000-0000-0000-000000000010';
   g4 uuid := 'cccccccc-0000-0000-0000-000000000011';
-  s12 uuid := 'eeeeeeee-0000-0000-0000-000000000101';
   cycle_id uuid;
   sid uuid;
   result jsonb;
   d record;
-  n int;
 begin
   -- Seed the existing batch's opening balance snapshot before switching to the teacher role.
   insert into public.fee_opening_balances(student_id, group_id, opening_balance, payments_before_snapshot)
