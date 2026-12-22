@@ -20,10 +20,10 @@ begin
   perform tp.as_user(tp.t());
   -- Batch B already has an individual fee of 1000 less 200 discount and one valid historic payment.
   insert into public.lecture_sessions (group_id, lecture_date, status)
-    select tp.g2(), date '2032-04-01' + i, 'scheduled' from generate_series(0, 11) i;
+    select tp.g2(), date '2025-04-01' + i, 'scheduled' from generate_series(0, 11) i;
   for sid in
     select id from public.lecture_sessions where group_id = tp.g2()
-      and lecture_date between date '2032-04-01' and date '2032-04-12' order by lecture_date
+      and lecture_date between date '2025-04-01' and date '2025-04-12' order by lecture_date
   loop
     result := public.complete_batch_lecture(sid);
   end loop;
@@ -45,7 +45,7 @@ begin
   insert into public.groups(id, name, default_fee) values (g3, 'Independent batch', 700);
   insert into public.group_members(group_id, student_id) values (g3, tp.s3());
   insert into public.lecture_sessions(group_id, lecture_date, status)
-    select g3, date '2032-05-01' + i, 'scheduled' from generate_series(0, 6) i;
+    select g3, date '2025-05-01' + i, 'scheduled' from generate_series(0, 6) i;
   for sid in
     select id from public.lecture_sessions where group_id = g3 order by lecture_date
   loop
@@ -56,9 +56,9 @@ begin
 
   -- Finish the second batch's cycle: no individual fee exists, so its default fee is used.
   insert into public.lecture_sessions(group_id, lecture_date, status)
-    select g3, date '2032-05-08' + i, 'scheduled' from generate_series(0, 4) i;
+    select g3, date '2025-05-08' + i, 'scheduled' from generate_series(0, 4) i;
   for sid in
-    select id from public.lecture_sessions where group_id = g3 and lecture_date >= date '2032-05-08' order by lecture_date
+    select id from public.lecture_sessions where group_id = g3 and lecture_date >= date '2025-05-08' order by lecture_date
   loop
     perform public.complete_batch_lecture(sid);
   end loop;
@@ -72,13 +72,13 @@ begin
   insert into public.groups(id, name) values (g4, 'Missing fee batch');
   insert into public.group_members(group_id, student_id) values (g4, tp.s2());
   insert into public.lecture_sessions(group_id, lecture_date, status)
-    select g4, date '2032-06-01' + i, 'scheduled' from generate_series(0, 11) i;
+    select g4, date '2025-06-01' + i, 'scheduled' from generate_series(0, 11) i;
   for sid in
-    select id from public.lecture_sessions where group_id = g4 and lecture_date < date '2032-06-12' order by lecture_date
+    select id from public.lecture_sessions where group_id = g4 and lecture_date < date '2025-06-12' order by lecture_date
   loop
     perform public.complete_batch_lecture(sid);
   end loop;
-  select id into sid from public.lecture_sessions where group_id = g4 and lecture_date = date '2032-06-12';
+  select id into sid from public.lecture_sessions where group_id = g4 and lecture_date = date '2025-06-12';
   begin
     perform public.complete_batch_lecture(sid);
     raise exception 'FAIL: missing fee configuration allowed cycle completion';
