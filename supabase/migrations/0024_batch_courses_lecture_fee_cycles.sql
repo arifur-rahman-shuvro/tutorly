@@ -243,7 +243,7 @@ begin
     join public.profiles p on p.id = gm.student_id and p.role = 'student' and p.status = 'active'
     left join public.student_fees f on f.student_id = gm.student_id and f.group_id = v_group_id
     where gm.group_id = v_group_id and gm.left_at is null
-      and coalesce(greatest(f.monthly_fee - f.discount, 0), v_group.default_fee) is null
+      and (case when f.id is not null then greatest(f.monthly_fee - f.discount, 0) else v_group.default_fee end) is null
   ) then
     raise exception 'fee_configuration_missing';
   end if;
@@ -274,7 +274,7 @@ begin
 
   insert into public.fee_charges(fee_cycle_id, student_id, group_id, amount)
   select v_cycle_id, gm.student_id, v_group_id,
-    coalesce(greatest(f.monthly_fee - f.discount, 0), v_group.default_fee)
+    case when f.id is not null then greatest(f.monthly_fee - f.discount, 0) else v_group.default_fee end
   from public.group_members gm
   join public.profiles p on p.id = gm.student_id and p.role = 'student' and p.status = 'active'
   left join public.student_fees f on f.student_id = gm.student_id and f.group_id = v_group_id
