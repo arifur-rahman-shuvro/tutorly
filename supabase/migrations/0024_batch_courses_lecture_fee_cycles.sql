@@ -190,6 +190,7 @@ language sql stable set search_path = public as $$
   left join lateral (
     select sum(p.amount) s from public.payments p
     where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null
+      and (ob.snapshotted_at is null or p.created_at > ob.snapshotted_at)
   ) pp on true
   where f.student_id = auth.uid();
 $$;
