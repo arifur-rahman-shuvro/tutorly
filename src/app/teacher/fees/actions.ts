@@ -14,7 +14,7 @@ function fail(path: string, error: { message?: string; code?: string }) {
   const known: Record<string, string> = {
     bad_amount: "Enter an amount greater than zero.", bad_date: "The payment date cannot be in the future.",
     no_fee_assigned: "Assign a fee to this student for that batch first.", reason_required: "Give a reason for voiding.",
-    no_default_fee: "Set a default monthly fee for the batch first.",
+    no_default_fee: "Set a default fee per 12-lecture cycle for the batch first.",
   };
   for (const k of Object.keys(known)) if (m.includes(k)) flash(path, "err", known[k]);
   flash(path, "err", friendly(error));
@@ -43,8 +43,12 @@ export async function removeFee(formData: FormData) {
   const student = UUID.parse(formData.get("student"));
   const group = UUID.parse(formData.get("group"));
   const path = `/teacher/fees/student/${student}`;
-  const { count } = await supabase.from("payments").select("id", { count: "exact", head: true }).match({ student_id: student, group_id: group });
-  if ((count ?? 0) > 0) flash(path, "err", "This fee has payments. Set an end month instead so the history stays.");
+  const [{ count: payments }, { count: charges }, { data: opening }] = await Promise.all([
+    supabase.from("payments").select("id", { count: "exact", head: true }).match({ student_id: student, group_id: group }),
+    supabase.from("fee_charges").select("id", { count: "exact", head: true }).match({ student_id: student, group_id: group }),
+    supabase.from("fee_opening_balances").select("opening_balance").match({ student_id: student, group_id: group }).maybeSingle(),
+  ]);
+  if ((payments ?? 0) > 0 || (charges ?? 0) > 0 || Number(opening?.opening_balance ?? 0) !== 0) flash(path, "err", "This fee has payment, cycle-charge or opening-balance history. Keep it and update the fee instead.");
   const { error } = await supabase.from("student_fees").delete().match({ student_id: student, group_id: group });
   if (error) fail(path, error);
   revalidatePath(path);
@@ -91,7 +95,7 @@ export async function setDefaultFee(formData: FormData) {
   const { error } = await supabase.from("groups").update({ default_fee: fee ? fee.data : null }).eq("id", group);
   if (error) fail(path, error);
   revalidatePath(path);
-  flash(path, "ok", "Default monthly fee saved.");
+  flash(path, "ok", "Default fee per 12-lecture cycle saved.");
 }
 
 export async function assignBatchFees(formData: FormData) {
@@ -103,5 +107,5 @@ export async function assignBatchFees(formData: FormData) {
   const { data, error } = await supabase.rpc("assign_batch_fees", { p_group: group, p_month: month.data });
   if (error) fail(path, error);
   revalidatePath(path); revalidatePath("/teacher/fees");
-  flash(path, "ok", `Default fee assigned to ${data ?? 0} student${data === 1 ? "" : "s"}. Students who already had a fee were left alone.`);
+  flash(path, "ok", `Fallback cycle fee assigned to ${data ?? 0} student${data === 1 ? "" : "s"}. Existing individual fees were left unchanged.`);
 }
