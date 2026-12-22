@@ -141,7 +141,9 @@ create policy student_read_opening_balances on public.fee_opening_balances for s
   using (public.is_active_student() and student_id = (select auth.uid()));
 create policy teacher_all on public.batch_fee_cycles for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
 create policy student_read_fee_cycles on public.batch_fee_cycles for select to authenticated
-  using (public.is_active_student() and group_id in (select public.my_group_ids()));
+  using (public.is_active_student() and exists (
+    select 1 from public.fee_charges fc where fc.fee_cycle_id = id and fc.student_id = (select auth.uid())
+  ));
 create policy teacher_all on public.batch_lecture_completions for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
 create policy teacher_all on public.fee_charges for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
 create policy student_read_fee_charges on public.fee_charges for select to authenticated
