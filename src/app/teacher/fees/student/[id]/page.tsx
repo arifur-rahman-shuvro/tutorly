@@ -36,12 +36,10 @@ export default async function StudentFeePage({ params, searchParams }: PageProps
   const thisMonth = today.slice(0, 7);
 
   const FeeForm = ({ group, f, label }: { group: string; f?: any; label: string }) => (
-    <form action={saveFee} className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:items-end">
+    <form action={saveFee} className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:items-end">
       <input type="hidden" name="student" value={id} /><input type="hidden" name="group" value={group} />
       <Field label="Fee per 12-lecture cycle"><input name="fee" type="number" min={0} step="0.01" className="input" required defaultValue={f?.monthly_fee ?? (groups ?? []).find((g) => g.id === group)?.default_fee ?? ""} /></Field>
       <Field label="Discount"><input name="discount" type="number" min={0} step="0.01" className="input" defaultValue={f?.discount ?? 0} /></Field>
-      <Field label="Fee record start month"><input name="start" type="month" className="input" required defaultValue={f?.start_month?.slice(0, 7) ?? thisMonth} /></Field>
-      <Field label="Fee record end month"><input name="end" type="month" className="input" defaultValue={f?.end_month?.slice(0, 7) ?? ""} /></Field>
       <SubmitButton>{label}</SubmitButton>
     </form>
   );
