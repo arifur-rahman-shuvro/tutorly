@@ -77,7 +77,15 @@ export default async function StudentFeePage({ params, searchParams }: PageProps
             </div>
           </Section>
 
-          <Section title="Generated cycle charges">\n            {(charges ?? []).length === 0 ? <Empty title="No cycle charges yet" hint="A charge is generated when the batch completes 12 lectures." /> : (\n              <ul className="card-flat divide-y divide-line text-sm">\n                {(charges ?? []).map((charge) => <li key={charge.id} className="flex items-center justify-between gap-3 px-4 py-3"><span><b>{gname.get(charge.group_id)}</b><span className="block text-xs text-muted">Cycle {cycleNo.get(charge.fee_cycle_id) ?? "—"} · {fmtDate(charge.created_at)}</span></span><b>{taka(charge.amount)}</b></li>)}\n              </ul>\n            )}\n          </Section>\n\n          <Section title="Payment history">
+          <Section title="Generated cycle charges">
+            {(charges ?? []).length === 0 ? <Empty title="No cycle charges yet" hint="A charge is generated when the batch completes 12 lectures." /> : (
+              <ul className="card-flat divide-y divide-line text-sm">
+                {(charges ?? []).map((charge) => <li key={charge.id} className="flex items-center justify-between gap-3 px-4 py-3"><span><b>{gname.get(charge.group_id)}</b><span className="block text-xs text-muted">Cycle {cycleNo.get(charge.fee_cycle_id) ?? "—"} · {fmtDate(charge.created_at)}</span></span><b>{taka(charge.amount)}</b></li>)}
+              </ul>
+            )}
+          </Section>
+
+          <Section title="Payment history">
             {(pays ?? []).length === 0 ? <Empty title="No payments yet" /> : (
               <ul className="card-flat divide-y divide-line text-sm">
                 {(pays ?? []).map((p) => (
