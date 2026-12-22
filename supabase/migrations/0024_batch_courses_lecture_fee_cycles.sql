@@ -18,6 +18,7 @@ create policy teacher_all on public.batch_courses for all to authenticated
   using (public.is_teacher()) with check (public.is_teacher());
 create policy student_read_batch_courses on public.batch_courses for select to authenticated
   using (public.is_active_student() and group_id in (select public.my_group_ids()));
+revoke insert, update, delete on public.batch_courses from authenticated;
 
 drop policy if exists student_read_courses on public.courses;
 create policy student_read_courses on public.courses for select to authenticated
