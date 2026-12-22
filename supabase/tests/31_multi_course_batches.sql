@@ -17,4 +17,8 @@ begin
   begin perform public.set_batch_courses(tp.g2(), array[c1]); raise exception 'FAIL: student changed batch courses'; exception when others then
     if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
-end $$;
+  -- Restore the original single-course fixture so later isolation tests keep their assumptions.
+  perform tp.as_user(tp.t());
+  perform public.set_batch_courses(tp.g2(), array[c1]);
+  reset role;
+end $;
