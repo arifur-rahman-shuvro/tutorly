@@ -38,7 +38,8 @@ export default async function StudentSyllabus({ searchParams }: { searchParams: 
       <Flash ok={sp.ok} err={sp.err} />
       <div className="space-y-8">
         {batches.map((b) => {
-          const batchCourseIds = courseIdsByBatch.get(b.id) ?? [];\n          const chs = ((chapters ?? []) as any[]).filter((c) => batchCourseIds.includes(c.course_id));
+          const batchCourseIds = courseIdsByBatch.get(b.id) ?? [];
+          const chs = ((chapters ?? []) as any[]).filter((c) => batchCourseIds.includes(c.course_id));
           const covered = new Map(((prog ?? []) as any[]).filter((p) => p.group_id === b.id).map((p) => [p.topic_id, p.covered_on]));
           const total = chs.reduce((n, c) => n + c.topics.length, 0);
           const done = chs.reduce((n, c) => n + c.topics.filter((t: any) => covered.has(t.id)).length, 0);
@@ -48,8 +49,8 @@ export default async function StudentSyllabus({ searchParams }: { searchParams: 
               <div className="glass mb-3 flex items-center gap-4 rounded-3xl p-4 sm:p-5">
                 <Ring value={pct} label="Syllabus covered" />
                 <div className="min-w-0">
-                  <h2 className="text-lg font-semibold">{cname.get(b.course_id) ?? "Course"}</h2>
-                  <p className="text-sm text-muted">{b.name} · {done} of {total} topics covered</p>
+                  <h2 className="text-lg font-semibold">{batchCourseIds.map((courseId) => cname.get(courseId)?.name ?? "Course").join(" · ") || "No course linked"}</h2>
+                  <p className="text-sm text-muted">{batchCourseIds.map((courseId) => cname.get(courseId)?.subject).filter(Boolean).join(" · ") || "Subjects not specified"} · {b.name} · {done} of {total} topics covered</p>
                 </div>
               </div>
               <div className="space-y-3">
