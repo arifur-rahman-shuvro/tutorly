@@ -12,10 +12,12 @@ type Props = {
   sessions: any[];
   cycles: any[];
   dues: any[];
+  activeStudentIds: string[];
 };
 
-export function LectureCyclePanel({ groupId, archived, lectures, cycleNumber, sessions, cycles, dues }: Props) {
-  const outstanding = dues.reduce((sum, row) => sum + Math.max(0, Number(row.outstanding)), 0);
+export function LectureCyclePanel({ groupId, archived, lectures, cycleNumber, sessions, cycles, dues, activeStudentIds }: Props) {
+  const activeIds = new Set(activeStudentIds);
+  const outstanding = dues.filter((row) => activeIds.has(row.student_id)).reduce((sum, row) => sum + Math.max(0, Number(row.outstanding)), 0);
   const pct = Math.round((lectures / 12) * 100);
   return (
     <Section title="Lecture fee cycle">
