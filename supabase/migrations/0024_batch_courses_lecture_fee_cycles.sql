@@ -49,8 +49,8 @@ begin
   if p_courses is null then p_courses := '{}'::uuid[]; end if;
   if cardinality(p_courses) > 100 then raise exception 'too_many_courses'; end if;
   if exists (
-    select 1 from unnest(p_courses) x
-    left join public.courses c on c.id = x
+    select 1 from unnest(p_courses) as u(course_id)
+    left join public.courses c on c.id = u.course_id
     where c.id is null
   ) then raise exception 'course_not_found'; end if;
   select x into v_primary from unnest(p_courses) with ordinality u(x, ord) order by ord limit 1;
@@ -69,18 +69,21 @@ create table public.fee_opening_balances (
   student_id uuid not null references public.profiles(id) on delete restrict,
   group_id uuid not null references public.groups(id) on delete restrict,
   opening_balance numeric(12,2) not null,
+  payments_before_snapshot numeric(12,2) not null default 0,
   snapshotted_at timestamptz not null default now(),
   primary key (student_id, group_id)
 );
 
-insert into public.fee_opening_balances(student_id, group_id, opening_balance)
+insert into public.fee_opening_balances(student_id, group_id, opening_balance, payments_before_snapshot)
 select f.student_id, f.group_id,
   round(
     greatest(f.monthly_fee - f.discount, 0) * public.fee_months(f.start_month, f.end_month)
     - coalesce((select sum(p.amount) from public.payments p
       where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0),
     2
-  )
+  ),
+  coalesce((select sum(p.amount) from public.payments p
+    where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0)
 from public.student_fees f
 on conflict (student_id, group_id) do nothing;
 
@@ -157,9 +160,9 @@ begin
   return query
     select f.student_id, f.group_id, greatest(f.monthly_fee - f.discount, 0),
       0,
-      coalesce(ob.opening_balance, 0) + coalesce(ch.total, 0),
+      coalesce(ob.opening_balance, 0) + coalesce(ob.payments_before_snapshot, 0) + coalesce(ch.total, 0),
       coalesce(pp.s, 0),
-      coalesce(ob.opening_balance, 0) + coalesce(ch.total, 0) - coalesce(pp.s, 0)
+      coalesce(ob.opening_balance, 0) + coalesce(ob.payments_before_snapshot, 0) + coalesce(ch.total, 0) - coalesce(pp.s, 0)
     from public.student_fees f
     left join public.fee_opening_balances ob on ob.student_id = f.student_id and ob.group_id = f.group_id
     left join lateral (
@@ -169,7 +172,7 @@ begin
     left join lateral (
       select sum(p.amount) s from public.payments p
       where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null
-        and (ob.snapshotted_at is null or p.created_at > ob.snapshotted_at)
+       
     ) pp on true
     where p_group is null or f.group_id = p_group;
 end $$;
@@ -178,9 +181,9 @@ create or replace function public.my_fee_summary()
 returns table (group_id uuid, net_fee numeric, months int, charged numeric, paid numeric, outstanding numeric)
 language sql stable set search_path = public as $$
   select f.group_id, greatest(f.monthly_fee - f.discount, 0), 0,
-    coalesce(ob.opening_balance, 0) + coalesce(ch.total, 0),
+    coalesce(ob.opening_balance, 0) + coalesce(ob.payments_before_snapshot, 0) + coalesce(ch.total, 0),
     coalesce(pp.s, 0),
-    coalesce(ob.opening_balance, 0) + coalesce(ch.total, 0) - coalesce(pp.s, 0)
+    coalesce(ob.opening_balance, 0) + coalesce(ob.payments_before_snapshot, 0) + coalesce(ch.total, 0) - coalesce(pp.s, 0)
   from public.student_fees f
   left join public.fee_opening_balances ob on ob.student_id = f.student_id and ob.group_id = f.group_id
   left join lateral (
@@ -190,7 +193,7 @@ language sql stable set search_path = public as $$
   left join lateral (
     select sum(p.amount) s from public.payments p
     where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null
-      and (ob.snapshotted_at is null or p.created_at > ob.snapshotted_at)
+
   ) pp on true
   where f.student_id = auth.uid();
 $$;
