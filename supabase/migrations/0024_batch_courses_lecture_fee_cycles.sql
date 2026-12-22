@@ -9,13 +9,7 @@ create table public.batch_courses (
 );
 create index batch_courses_course_idx on public.batch_courses(course_id, group_id);
 
-do $
-begin
-  lock table public.groups in share mode;
-  insert into public.batch_courses(group_id, course_id)
-    select id, course_id from public.groups where course_id is not null
-    on conflict do nothing;
-end $;
+-- Legacy course backfill runs after the compatibility trigger is installed.
 
 alter table public.batch_courses enable row level security;
 create policy teacher_all on public.batch_courses for all to authenticated
@@ -74,7 +68,7 @@ grant execute on function public.set_batch_courses(uuid, uuid[]) to authenticate
 -- Keep old application versions compatible during a rolling deploy: a legacy single-course
 -- update is mirrored into the junction table. The new RPC opts out while writing its primary pointer.
 create or replace function public.sync_legacy_group_course() returns trigger
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 begin
   if current_setting('app.batch_courses_sync', true) = 'on' then return new; end if;
   if tg_op = 'UPDATE' then
@@ -86,11 +80,19 @@ begin
       on conflict (group_id, course_id) do nothing;
   end if;
   return new;
-end $;
+end $$;
 create trigger groups_sync_legacy_course
   after insert or update of course_id on public.groups
   for each row execute function public.sync_legacy_group_course();
 revoke execute on function public.sync_legacy_group_course() from public, anon, authenticated;
+do $$
+begin
+  lock table public.groups in share mode;
+  delete from public.batch_courses;
+  insert into public.batch_courses(group_id, course_id)
+    select id, course_id from public.groups where course_id is not null
+    on conflict do nothing;
+end $$;
 
 -- A migration-time snapshot freezes the exact legacy net balance (including advance credit).
 create table public.fee_opening_balances (
@@ -102,7 +104,21 @@ create table public.fee_opening_balances (
   primary key (student_id, group_id)
 );
 
-do $
+-- New fee accounts start with zero legacy balance; pre-existing accounts are snapshotted below.
+create or replace function public.trg_student_fee_opening_balance() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.fee_opening_balances(student_id, group_id, opening_balance, payments_before_snapshot)
+    values (new.student_id, new.group_id, 0, 0)
+    on conflict (student_id, group_id) do nothing;
+  return new;
+end $$;
+create trigger student_fee_opening_balance
+  after insert on public.student_fees
+  for each row execute function public.trg_student_fee_opening_balance();
+revoke execute on function public.trg_student_fee_opening_balance() from public, anon, authenticated;
+
+do $$
 begin
   lock table public.student_fees, public.payments in share mode;
   insert into public.fee_opening_balances(student_id, group_id, opening_balance, payments_before_snapshot)
@@ -117,7 +133,7 @@ begin
       where p.student_id = f.student_id and p.group_id = f.group_id and p.voided_at is null), 0)
   from public.student_fees f
   on conflict (student_id, group_id) do nothing;
-end $;
+end $$;
 
 alter table public.groups
   add column fee_cycle_lectures integer not null default 0 check (fee_cycle_lectures between 0 and 11),
