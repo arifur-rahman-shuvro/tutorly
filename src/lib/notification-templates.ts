@@ -33,12 +33,13 @@ export const KINDS: Record<string, Def> = {
     title: (p) => (p.when === "1d" ? t("Exam tomorrow", "আগামীকাল পরীক্ষা") : t("Exam starts in 30 minutes", "৩০ মিনিটে পরীক্ষা শুরু")), body: () => null },
   homework_reminder: { emoji: "⏳", priority: "normal", open: t("Open homework", "হোমওয়ার্ক খুলুন"),
     title: (p) => (p.when === "1h" ? t("Homework due in 1 hour", "১ ঘণ্টার মধ্যে হোমওয়ার্ক জমা দিন") : t("Homework due tomorrow", "আগামীকাল হোমওয়ার্ক জমার শেষ দিন")), body: () => null },
+  fee_cycle: { emoji: "💳", priority: "normal", open: t("View fees", "ফি দেখুন"), title: () => t("New fee cycle started", "নতুন ফি সাইকেল শুরু হয়েছে"), body: (p) => p.item ? t(p.item, "আপনার ব্যাচের ১২টি ক্লাস সম্পন্ন হয়েছে। নতুন ফি পরিশোধের সময় শুরু হয়েছে। সুবিধামতো পেমেন্ট সম্পন্ন করুন।") : t("Your batch completed 12 lectures. A new fee payment cycle has started.", "আপনার ব্যাচের ১২টি ক্লাস সম্পন্ন হয়েছে। নতুন ফি পরিশোধের সময় শুরু হয়েছে।") },
   test: { emoji: "🔔", priority: "normal", open: t("Open Tutorly", "Tutorly খুলুন"), title: () => t("Notifications are working", "নোটিফিকেশন কাজ করছে"),
     body: () => t("You will get alerts like this one.", "এভাবেই আপনি জানতে পারবেন।") },
 };
 
 /** Kinds a person can mute (reminders share one switch each so settings stay short). */
-export const PUSH_KINDS = ["exam", "homework", "notice", "resource", "reply", "feedback", "problem", "exam_reminder", "homework_reminder"] as const;
+export const PUSH_KINDS = ["exam", "homework", "notice", "resource", "reply", "feedback", "problem", "exam_reminder", "homework_reminder", "fee_cycle"] as const;
 
 export type Rendered = { emoji: string; title: string; body: string; open: string; priority: Priority };
 export type NotificationLike = { kind: string; title: string; params?: Params; priority?: string | null };
@@ -83,9 +84,10 @@ export const KIND_LABELS: Record<string, { label: L; hint: L }> = {
   feedback: { label: t("Homework feedback", "হোমওয়ার্কের মন্তব্য"), hint: t("When your work is reviewed", "আপনার কাজ দেখা হলে") },
   problem: { label: t("Student questions", "শিক্ষার্থীর প্রশ্ন"), hint: t("When a student asks something", "কেউ প্রশ্ন করলে") },
   exam_reminder: { label: t("Exam reminders", "পরীক্ষার রিমাইন্ডার"), hint: t("Before an exam starts", "পরীক্ষা শুরুর আগে") },
+  fee_cycle: { label: t("Fee cycle updates", "ফি সাইকেলের আপডেট"), hint: t("When your batch completes 12 lectures", "আপনার ব্যাচের ১২টি ক্লাস সম্পন্ন হলে") },
   homework_reminder: { label: t("Homework reminders", "হোমওয়ার্কের রিমাইন্ডার"), hint: t("Before a deadline", "জমার সময় শেষ হওয়ার আগে") },
 };
 export const KINDS_FOR: Record<Role, string[]> = {
-  student: ["exam", "homework", "notice", "resource", "reply", "feedback", "exam_reminder", "homework_reminder"],
+  student: ["exam", "homework", "notice", "resource", "reply", "feedback", "exam_reminder", "homework_reminder", "fee_cycle"],
   teacher: ["problem", "homework"],
 };

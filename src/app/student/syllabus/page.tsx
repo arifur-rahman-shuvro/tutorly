@@ -13,18 +13,24 @@ export default async function StudentSyllabus({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const { supabase, user } = await requireStudent();
   const { data: mem } = await supabase.from("group_members").select("group_id, groups(id, name, course_id)").eq("student_id", user.id).is("left_at", null);
-  const batches = ((mem ?? []) as any[]).map((m) => m.groups).filter((g) => g?.course_id);
-  if (batches.length === 0) return <><PageHeader title="Syllabus" /><Empty title="No syllabus yet" hint="Your teacher will link a course to your batch." /></>;
+  const batches = ((mem ?? []) as any[]).map((m) => m.groups).filter(Boolean);
+  if (batches.length === 0) return <><PageHeader title="Syllabus" /><Empty title="No syllabus yet" hint="Your teacher will link courses to your batch." /></>;
 
-  const courseIds = [...new Set(batches.map((b) => b.course_id))];
-  const [{ data: courses }, { data: chapters }, { data: prog }] = await Promise.all([
-    supabase.from("courses").select("id, name").in("id", courseIds),
-    supabase.from("chapters").select("id, course_id, title, position, topics(id, title, position)").in("course_id", courseIds).order("position"),
+  const [{ data: batchCourseRows }, { data: courses }, { data: prog }] = await Promise.all([
+    supabase.from("batch_courses").select("group_id, course_id").in("group_id", batches.map((b) => b.id)),
+    supabase.from("courses").select("id, name, subject"),
     supabase.from("topic_progress").select("group_id, topic_id, covered_on").in("group_id", batches.map((b) => b.id)),
   ]);
+  const courseIdsByBatch = new Map<string, string[]>();
+  for (const row of batchCourseRows ?? []) courseIdsByBatch.set(row.group_id, [...(courseIdsByBatch.get(row.group_id) ?? []), row.course_id]);
+  for (const batch of batches) if (!courseIdsByBatch.get(batch.id)?.length && batch.course_id) courseIdsByBatch.set(batch.id, [batch.course_id]);
+  const courseIds = [...new Set([...courseIdsByBatch.values()].flat())];
+  const { data: chapters } = courseIds.length
+    ? await supabase.from("chapters").select("id, course_id, title, position, topics(id, title, position)").in("course_id", courseIds).order("position")
+    : { data: [] as any[] };
   const { data: myNotes } = await supabase.from("student_topic_notes").select("topic_id, note, needs_revision").eq("student_id", user.id);
   const noteOf = new Map((myNotes ?? []).map((n) => [n.topic_id, n]));
-  const cname = new Map((courses ?? []).map((c) => [c.id, c.name]));
+  const cname = new Map((courses ?? []).map((c) => [c.id, c]));
 
   return (
     <>
@@ -32,7 +38,8 @@ export default async function StudentSyllabus({ searchParams }: { searchParams: 
       <Flash ok={sp.ok} err={sp.err} />
       <div className="space-y-8">
         {batches.map((b) => {
-          const chs = ((chapters ?? []) as any[]).filter((c) => c.course_id === b.course_id);
+          const batchCourseIds = courseIdsByBatch.get(b.id) ?? [];
+          const chs = ((chapters ?? []) as any[]).filter((c) => batchCourseIds.includes(c.course_id));
           const covered = new Map(((prog ?? []) as any[]).filter((p) => p.group_id === b.id).map((p) => [p.topic_id, p.covered_on]));
           const total = chs.reduce((n, c) => n + c.topics.length, 0);
           const done = chs.reduce((n, c) => n + c.topics.filter((t: any) => covered.has(t.id)).length, 0);
@@ -42,14 +49,14 @@ export default async function StudentSyllabus({ searchParams }: { searchParams: 
               <div className="glass mb-3 flex items-center gap-4 rounded-3xl p-4 sm:p-5">
                 <Ring value={pct} label="Syllabus covered" />
                 <div className="min-w-0">
-                  <h2 className="text-lg font-semibold">{cname.get(b.course_id) ?? "Course"}</h2>
-                  <p className="text-sm text-muted">{b.name} · {done} of {total} topics covered</p>
+                  <h2 className="text-lg font-semibold">{batchCourseIds.map((courseId) => cname.get(courseId)?.name ?? "Course").join(" · ") || "No course linked"}</h2>
+                  <p className="text-sm text-muted">{batchCourseIds.map((courseId) => cname.get(courseId)?.subject).filter(Boolean).join(" · ") || "Subjects not specified"} · {b.name} · {done} of {total} topics covered</p>
                 </div>
               </div>
               <div className="space-y-3">
                 {chs.map((ch) => (
                   <div key={ch.id} className="card-flat">
-                    <div className="border-b border-line bg-sunken/60 px-4 py-2.5 text-sm font-semibold">{ch.title}</div>
+                    <div className="border-b border-line bg-sunken/60 px-4 py-2.5 text-sm font-semibold">{cname.get(ch.course_id)?.name ?? "Course"} · {ch.title}</div>
                     <ul className="divide-y divide-line">
                       {[...ch.topics].sort((a: any, c: any) => a.position - c.position).map((t: any) => (
                         <li key={t.id} className="text-sm">

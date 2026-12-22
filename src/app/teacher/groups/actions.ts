@@ -11,11 +11,11 @@ const opt = (max: number) => z.string().trim().max(max).optional().transform((v)
 const dateOpt = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date.").optional().or(z.literal("")).transform((v) => v || null);
 const fields = z.object({
   name: z.string().trim().min(1, "Enter a batch name.").max(80),
-  description: opt(300), subject: opt(80), course_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null), schedule_note: opt(200), starts_on: dateOpt, ends_on: dateOpt,
+  description: opt(300), subject: opt(80), schedule_note: opt(200), starts_on: dateOpt, ends_on: dateOpt,
 }).refine((v) => !v.starts_on || !v.ends_on || v.ends_on >= v.starts_on, { message: "End date must be after the start date.", path: ["ends_on"] });
 const raw = (f: FormData) => ({
   name: f.get("name"), description: f.get("description") || undefined, subject: f.get("subject") || undefined,
-  schedule_note: f.get("schedule_note") || undefined, course_id: f.get("course_id") || undefined, starts_on: f.get("starts_on") || undefined, ends_on: f.get("ends_on") || undefined,
+  schedule_note: f.get("schedule_note") || undefined, starts_on: f.get("starts_on") || undefined, ends_on: f.get("ends_on") || undefined,
 });
 
 export async function createGroup(formData: FormData) {
@@ -36,6 +36,9 @@ export async function updateGroup(formData: FormData) {
   if (!p.success) flash(path, "err", p.error.issues[0].message);
   const { error } = await supabase.from("groups").update(p.data).eq("id", id);
   if (error) flash(path, "err", friendly(error));
+  const selectedCourses = [...new Set(formData.getAll("courses").map(String).filter((v) => UUID.safeParse(v).success))];
+  const { error: coursesError } = await supabase.rpc("set_batch_courses", { p_group: id, p_courses: selectedCourses });
+  if (coursesError) flash(path, "err", friendly(coursesError));
   revalidatePath(path);
   flash(path, "ok", "Batch saved.");
 }

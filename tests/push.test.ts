@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formatPush, safeLink, safeImage } from "../src/lib/push-format.ts";
-import { renderNotification, renderLine } from "../src/lib/notification-templates.ts";
+import { renderNotification, renderLine, KINDS_FOR, PUSH_KINDS } from "../src/lib/notification-templates.ts";
 import { inQuietHours, validTimeZone } from "../src/lib/quiet-hours.ts";
 
 test("exam: title, body, actions, persistent", () => {
@@ -75,4 +75,22 @@ test("quiet hours: overnight, same-day, disabled, time zones", () => {
   assert.equal(inQuietHours(at("2026-12-20T17:00:00Z"), { ...q, tz: "Not/AZone" }), true); // falls back to Dhaka
   assert.equal(validTimeZone("Asia/Dhaka"), true);
   assert.equal(validTimeZone("nope"), false);
+});
+
+test("fee-cycle notifications are localized and can be muted by students", () => {
+  const n = {
+    id: "cycle-1", kind: "fee_cycle", title: "A new fee payment cycle has started",
+    link: "/student/fees",
+    params: { item: "Your batch has successfully completed 12 lectures. A new fee payment cycle has started. Please complete your payment at your convenience." },
+  };
+  const en = formatPush(n, { unread: 1, role: "student", lang: "en" });
+  assert.equal(en.title, "💳 New fee cycle started");
+  assert.match(en.body, /completed 12 lectures/);
+  assert.equal(en.url, "/student/fees");
+  const bn = renderNotification(n, "bn", "student");
+  assert.equal(bn.title, "নতুন ফি সাইকেল শুরু হয়েছে");
+  assert.match(bn.body, /১২টি ক্লাস/);
+  assert.ok(PUSH_KINDS.includes("fee_cycle"));
+  assert.ok(KINDS_FOR.student.includes("fee_cycle"));
+  assert.ok(!KINDS_FOR.teacher.includes("fee_cycle"));
 });

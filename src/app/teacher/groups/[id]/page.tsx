@@ -7,6 +7,7 @@ import { fmtDate, fmtDateTime } from "@/lib/time";
 import type { PageProps } from "@/lib/utils";
 import { toggleTopic } from "../../curriculum/actions";
 import { assignBatchFees, setDefaultFee } from "../../fees/actions";
+import { LectureCyclePanel } from "../lecture-cycle-panel";
 import { addMembers, deleteGroup, removeMember, toggleArchive, transferMember, updateGroup } from "../actions";
 
 const EVENT: Record<string, string> = { joined: "joined", left: "left", transferred_in: "transferred in", transferred_out: "transferred out" };
@@ -22,17 +23,22 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
   const { data: g } = await supabase.from("groups").select("*").eq("id", id).maybeSingle();
   if (!g) notFound();
 
-  const [{ data: members }, { data: everyone }, { data: asg }, { data: history }, { data: otherBatches }, { data: courses }] = await Promise.all([
+  const [{ data: members }, { data: everyone }, { data: asg }, { data: history }, { data: otherBatches }, { data: courses }, { data: batchCourses }, { data: sessions }, { data: cycles }, { data: dues }] = await Promise.all([
     supabase.from("group_members").select("student_id, joined_at, profiles(full_name, student_code, status)").eq("group_id", id).is("left_at", null),
     supabase.from("profiles").select("id, full_name, student_code").eq("role", "student").eq("status", "active").order("full_name"),
     supabase.from("assignments").select("exam_id, exams(id, title, status, mode, window_start, window_end)").eq("group_id", id).not("exam_id", "is", null),
     supabase.from("batch_enrollments").select("id, event, at, student_id, profiles(full_name, student_code)").eq("group_id", id).order("at", { ascending: false }).limit(60),
     supabase.from("groups").select("id, name").is("archived_at", null).neq("id", id).order("name"),
-    supabase.from("courses").select("id, name").order("name"),
+    supabase.from("courses").select("id, name, subject").order("name"),
+    supabase.from("batch_courses").select("course_id").eq("group_id", id),
+    supabase.from("lecture_sessions").select("id, lecture_date, status, topic, completed_at").eq("group_id", id).order("lecture_date", { ascending: false }).limit(60),
+    supabase.from("batch_fee_cycles").select("id, cycle_number, completed_at, lecture_count, total_charge, students_charged").eq("group_id", id).order("cycle_number", { ascending: false }).limit(24),
+    supabase.rpc("fee_dues", { p_group: id }),
   ]);
-  const [{ data: syl }, { data: prog }] = g.course_id
+  const selectedCourseIds = [...new Set([...(batchCourses ?? []).map((r) => r.course_id), ...(g.course_id && !(batchCourses ?? []).length ? [g.course_id] : [])])];
+  const [{ data: syl }, { data: prog }] = selectedCourseIds.length
     ? await Promise.all([
-        supabase.from("chapters").select("id, title, position, topics(id, title, position)").eq("course_id", g.course_id).order("position"),
+        supabase.from("chapters").select("id, course_id, title, position, topics(id, title, position)").in("course_id", selectedCourseIds).order("position"),
         supabase.from("topic_progress").select("topic_id, covered_on").eq("group_id", id),
       ])
     : [{ data: [] as any[] }, { data: [] as any[] }];
@@ -51,6 +57,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
       <PageHeader title={g.name} subtitle={<span className="inline-flex items-center gap-2">{current.length} active students {g.archived_at ? <StatusBadge status="archived" /> : null}{g.subject ? ` · ${g.subject}` : ""}{g.schedule_note ? ` · ${g.schedule_note}` : ""}</span>}
  />
       <Flash ok={sp.ok} err={sp.err} />
+      <LectureCyclePanel groupId={id} archived={!!g.archived_at} lectures={g.fee_cycle_lectures ?? 0} cycleNumber={g.fee_cycle_number ?? 1} sessions={(sessions ?? []) as any[]} cycles={(cycles ?? []) as any[]} dues={(dues ?? []) as any[]} activeStudentIds={current.map((m) => m.student_id)} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div>
@@ -81,34 +88,34 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
             )}
           </Section>
 
-          <Section title="Monthly fee">
+          <Section title="Fee per 12-lecture cycle">
             <div className="card space-y-3">
               <form action={setDefaultFee} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="group" value={id} />
-                <Field label="Default monthly fee (৳)"><input name="default_fee" type="number" min={0} step="0.01" defaultValue={g.default_fee ?? ""} className="input w-40" /></Field>
+                <Field label="Fallback fee per cycle (৳)"><input name="default_fee" type="number" min={0} step="0.01" defaultValue={g.default_fee ?? ""} className="input w-40" /></Field>
                 <button className="btn">Save</button>
               </form>
               {g.default_fee != null && !g.archived_at && (
                 <form action={assignBatchFees} className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
                   <input type="hidden" name="group" value={id} />
-                  <Field label="Start charging from"><input name="month" type="month" required defaultValue={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }).slice(0, 7)} className="input" /></Field>
+                  <input type="hidden" name="month" value={`${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }) .slice(0, 7)}`} />
                   <button className="btn btn-primary">Give this fee to all members</button>
-                  <p className="w-full text-xs text-muted">Students who already have a fee are not changed. Set discounts per student in Fees.</p>
+                  <p className="w-full text-xs text-muted">Preassigns the fallback fee to current members who have no individual fee. The start month is retained for legacy compatibility; charges are generated only after 12 completed lectures.</p>
                 </form>
               )}
             </div>
           </Section>
 
           <div id="syllabus" />
-          <Section title={g.course_id ? `Syllabus coverage · ${doneTopics}/${totalTopics} topics` : "Syllabus coverage"}>
-            {!g.course_id ? <Empty title="No course linked" hint="Choose a course in Edit batch to track what you have covered." /> : (syl ?? []).length === 0 ? <Empty title="This course has no chapters yet" /> : (
+          <Section title={selectedCourseIds.length ? `Syllabus coverage · ${doneTopics}/${totalTopics} topics` : "Syllabus coverage"}>
+            {!selectedCourseIds.length ? <Empty title="No course linked" hint="Choose one or more courses in Edit batch to track what you have covered." /> : (syl ?? []).length === 0 ? <Empty title="These courses have no chapters yet" /> : (
               <div className="space-y-3">
                 <div className="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={totalTopics ? Math.round((doneTopics / totalTopics) * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
                   <div className="h-full bg-[rgb(var(--brand))]" style={{ width: `${totalTopics ? (doneTopics / totalTopics) * 100 : 0}%` }} />
                 </div>
                 {((syl ?? []) as any[]).map((ch) => (
                   <div key={ch.id} className="card-flat">
-                    <div className="border-b border-line px-4 py-2 font-medium">{ch.title}</div>
+                    <div className="border-b border-line px-4 py-2 font-medium">{(courses ?? []).find((course) => course.id === ch.course_id)?.name ?? "Course"} · {ch.title}</div>
                     <ul className="divide-y divide-line">
                       {[...ch.topics].sort((a: any, b: any) => a.position - b.position).map((t: any) => {
                         const on = covered.has(t.id);
@@ -182,11 +189,19 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
             <Field label="Name"><input name="name" defaultValue={g.name} className="input" required maxLength={80} /></Field>
             <Field label="Description"><input name="description" defaultValue={g.description ?? ""} className="input" maxLength={300} /></Field>
             <Field label="Subject"><input name="subject" defaultValue={g.subject ?? ""} className="input" maxLength={80} /></Field>
-            <Field label="Course" hint="Link a course to track syllabus coverage.">
-              <select name="course_id" defaultValue={g.course_id ?? ""} className="input">
-                <option value="">None</option>
-                {(courses ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+            <Field label="Courses" hint="Select every course taught in this batch. Course name and subject are shown together.">
+              {(courses ?? []).length === 0 ? <p className="rounded-xl border border-dashed border-line p-3 text-sm text-muted">No courses yet. Create courses in <Link href="/teacher/curriculum" className="link">Curriculum</Link>.</p> : (
+                <div className="max-h-64 space-y-1 overflow-auto rounded-xl border border-line p-2">
+                  {(courses ?? []).map((course) => {
+                    const selected = selectedCourseIds.includes(course.id);
+                    return <label key={course.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${selected ? "border-brand bg-brand/10" : "border-transparent hover:bg-sunken"}`}>
+                      <input type="checkbox" name="courses" value={course.id} defaultChecked={selected} className="h-4 w-4 accent-[rgb(var(--brand))]" />
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{course.name}</span><span className="block text-xs text-muted">{course.subject || "Subject not specified"}</span></span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${selected ? "bg-brand text-brand-ink" : "bg-sunken text-muted"}`}>{selected ? "Selected" : "Select"}</span>
+                    </label>;
+                  })}
+                </div>
+              )}
             </Field>
             <Field label="Schedule" hint="e.g. Sat, Mon, Wed 5:00 PM"><input name="schedule_note" defaultValue={g.schedule_note ?? ""} className="input" maxLength={200} /></Field>
             <div className="grid grid-cols-2 gap-2">

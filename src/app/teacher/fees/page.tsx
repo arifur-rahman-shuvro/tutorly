@@ -42,7 +42,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <div className="card"><div className="text-xs text-muted">Collected in {month}</div><div className="text-2xl font-semibold">{taka(collected)}</div></div>
-        <div className="card"><div className="text-xs text-muted">Total outstanding (all months)</div><div className="text-2xl font-semibold">{taka(totalOut)}</div></div>
+        <div className="card"><div className="text-xs text-muted">Total outstanding (all fee cycles)</div><div className="text-2xl font-semibold">{taka(totalOut)}</div></div>
         <div className="card"><div className="text-xs text-muted">Students with dues</div><div className="text-2xl font-semibold">{rows.filter((r) => Number(r.outstanding) > 0).length}</div></div>
       </div>
 
@@ -54,10 +54,10 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       </form>
 
       <Section title="Dues by student">
-        {shown.length === 0 ? <Empty title={rows.length === 0 ? "No fees assigned yet" : "No dues"} hint={rows.length === 0 ? "Open a batch and set its default monthly fee, then assign it to the students. Or open a student's fee page." : undefined} /> : (
+        {shown.length === 0 ? <Empty title={rows.length === 0 ? "No fees assigned yet" : "No dues"} hint={rows.length === 0 ? "Open a batch and set its fallback fee per 12-lecture cycle. Individual fees can be set on each student page. Or open a student's fee page." : undefined} /> : (
           <div className="card-flat overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-sunken text-left text-xs text-muted"><tr><th className="px-4 py-2">Student</th><th className="px-2 py-2">Batch</th><th className="px-2 py-2 text-right">Monthly</th><th className="px-2 py-2 text-right">Charged</th><th className="px-2 py-2 text-right">Paid</th><th className="px-4 py-2 text-right">Due</th></tr></thead>
+              <thead className="bg-sunken text-left text-xs text-muted"><tr><th className="px-4 py-2">Student</th><th className="px-2 py-2">Batch</th><th className="px-2 py-2 text-right">Per cycle</th><th className="px-2 py-2 text-right">Charged</th><th className="px-2 py-2 text-right">Paid</th><th className="px-4 py-2 text-right">Due</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {shown.map((r) => (
                   <tr key={`${r.student_id}-${r.group_id}`}>
