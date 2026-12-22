@@ -1,6 +1,6 @@
 -- Multi-course batch relationships, compatibility pointer and student visibility.
 do $$
-declare c1 uuid := 'eeeeeeee-0000-0000-0000-000000000001'; c2 uuid := 'eeeeeeee-0000-0000-0000-000000000002';
+declare c1 uuid := 'eeeeeeee-0000-0000-0000-000000000001'; c2 uuid := 'eeeeeeee-0000-0000-0000-000000000002'; t2 uuid := 'eeeeeeee-0000-0000-0000-000000000022';
 begin
   update public.courses set subject = case id when c1 then 'Mathematics' when c2 then 'Physics' end where id in (c1, c2);
   perform tp.as_user(tp.t());
@@ -26,6 +26,6 @@ begin
   perform tp.ok(tp.count('select 1 from public.courses') = 1, 'student course visibility returns to original scope');
   perform tp.ok(tp.count('select 1 from public.chapters') = 1, 'student chapter visibility returns to original scope');
   perform tp.ok(tp.count('select 1 from public.topics') = 1, 'student topic visibility returns to original scope');
-  begin insert into public.student_topic_notes(student_id, topic_id, note) values (tp.s1(), c2, 'not a topic id'); raise exception 'FAIL: noted a topic from an unassigned course'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin insert into public.student_topic_notes(student_id, topic_id, note) values (tp.s1(), t2, 'not a topic id'); raise exception 'FAIL: noted a topic from an unassigned course'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
 end $;
