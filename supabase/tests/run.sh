@@ -32,4 +32,5 @@ apply() { echo "-> $1"; run "$PSQL -d tutorly_test -f $1"; }
 apply "$HERE/00_bootstrap.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do apply "$f"; done
 for f in "$HERE"/[1-9]*.sql; do apply "$f"; done
+bash "$HERE/52_concurrent_lecture_completion.sh" "$PGBIN" "$DATA" "$PORT"
 echo "ALL DATABASE TESTS PASSED"
