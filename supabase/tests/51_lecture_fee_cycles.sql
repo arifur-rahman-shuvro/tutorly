@@ -23,10 +23,15 @@ begin
     select tp.g2(), date '2025-04-01' + i, 'scheduled' from generate_series(0, 11) i;
   for sid in
     select id from public.lecture_sessions where group_id = tp.g2()
-      and lecture_date between date '2025-04-01' and date '2025-04-12' order by lecture_date
+      and lecture_date between date '2025-04-01' and date '2025-04-11' order by lecture_date
   loop
     result := public.complete_batch_lecture(sid);
   end loop;
+  perform tp.ok((select fee_cycle_lectures from public.groups where id = tp.g2()) = 11, 'first eleven lectures remain in the open cycle');
+  perform tp.ok(tp.count('select 1 from public.batch_fee_cycles where group_id = tp.g2()') = 0, 'no fee cycle is generated before lecture twelve');
+  perform tp.ok(tp.count('select 1 from public.fee_charges where group_id = tp.g2()') = 0, 'no student charge is generated before lecture twelve');
+  select id into sid from public.lecture_sessions where group_id = tp.g2() and lecture_date = date '2025-04-12';
+  result := public.complete_batch_lecture(sid);
   perform tp.ok((select fee_cycle_lectures from public.groups where id = tp.g2()) = 0, 'twelfth lecture resets only its own counter');
   perform tp.ok((select fee_cycle_number from public.groups where id = tp.g2()) = 2, 'completed cycle advances cycle number');
   perform tp.ok(tp.count('select 1 from public.batch_fee_cycles where group_id = tp.g2() and cycle_number = 1') = 1, 'one historical cycle recorded');
@@ -40,6 +45,7 @@ begin
   result := public.complete_batch_lecture(sid);
   perform tp.ok((result->>'already_completed')::boolean, 'duplicate lecture completion is harmless');
   perform tp.ok(tp.count('select 1 from public.fee_charges where fee_cycle_id = ''' || cycle_id || '''') = 1, 'retry cannot duplicate a fee charge');
+  perform tp.ok(tp.count('select 1 from public.notifications where user_id = tp.s1() and kind = ''fee_cycle''') = 1, 'retry cannot duplicate the in-app notification');
 
   -- A second batch keeps an independent counter, even while the first has completed a cycle.
   insert into public.groups(id, name, default_fee) values (g3, 'Independent batch', 700);
