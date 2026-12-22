@@ -22,7 +22,11 @@ export default async function StudentFeePage({ params, searchParams }: PageProps
     supabase.from("payments").select("*").eq("student_id", id).order("paid_on", { ascending: false }).order("created_at", { ascending: false }).limit(200),
     supabase.from("group_members").select("group_id").eq("student_id", id).is("left_at", null),
     supabase.from("groups").select("id, name, default_fee").order("name"),
+    supabase.from("fee_charges").select("id, group_id, amount, created_at, fee_cycle_id").eq("student_id", id).order("created_at", { ascending: false }).limit(100),
   ]);
+  const cycleIds = [...new Set((charges ?? []).map((charge) => charge.fee_cycle_id))];
+  const { data: cycles } = cycleIds.length ? await supabase.from("batch_fee_cycles").select("id, cycle_number").in("id", cycleIds) : { data: [] as any[] };
+  const cycleNo = new Map((cycles ?? []).map((cycle) => [cycle.id, cycle.cycle_number]));
   const gname = new Map((groups ?? []).map((g) => [g.id, g.name]));
   const mine = ((dues ?? []) as any[]).filter((d) => d.student_id === id);
   const feeFor = new Map((fees ?? []).map((f) => [f.group_id, f]));
