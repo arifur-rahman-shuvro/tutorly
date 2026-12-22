@@ -2,6 +2,7 @@
 do $$
 declare c1 uuid := 'eeeeeeee-0000-0000-0000-000000000001'; c2 uuid := 'eeeeeeee-0000-0000-0000-000000000002';
 begin
+  update public.courses set subject = case id when c1 then 'Mathematics' when c2 then 'Physics' end where id in (c1, c2);
   perform tp.as_user(tp.t());
   perform tp.ok(public.set_batch_courses(tp.g2(), array[c1, c2]) = 2, 'batch accepts two courses');
   perform tp.ok(tp.count('select 1 from public.batch_courses where group_id = tp.g2()') = 2, 'junction table stores both courses');
@@ -11,6 +12,7 @@ begin
   perform tp.as_user(tp.s1());
   perform tp.ok(tp.count('select 1 from public.batch_courses where group_id = tp.g2()') = 2, 'student sees their batch course links');
   perform tp.ok(tp.count('select 1 from public.courses') = 2, 'student sees both assigned courses');
+  perform tp.ok(tp.count('select 1 from public.courses where subject is not null') = 2, 'course subjects remain visible to students');
   perform tp.ok(tp.count('select 1 from public.chapters') = 2, 'student sees chapters from both courses');
   begin perform public.set_batch_courses(tp.g2(), array[c1]); raise exception 'FAIL: student changed batch courses'; exception when others then
     if sqlerrm like 'FAIL%' then raise; end if; end;
