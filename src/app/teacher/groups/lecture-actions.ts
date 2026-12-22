@@ -36,6 +36,8 @@ export async function completeBatchLecture(formData: FormData) {
     const known: Record<string, string> = {
       fee_configuration_missing: "Every active student needs an individual fee or the batch needs a default fee before the 12th lecture can complete.",
       lecture_cancelled: "A cancelled lecture cannot be marked as completed.",
+      lecture_in_future: "A future lecture cannot be marked as completed.",
+      batch_archived: "Archived batches cannot record new completed lectures.",
       session_not_found: "This lecture could not be found.",
       not_allowed: "You are not allowed to complete this lecture.",
     };
