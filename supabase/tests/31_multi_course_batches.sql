@@ -7,6 +7,9 @@ begin
   perform tp.ok(public.set_batch_courses(tp.g2(), array[c1, c2]) = 2, 'batch accepts two courses');
   perform tp.ok(tp.count('select 1 from public.batch_courses where group_id = tp.g2()') = 2, 'junction table stores both courses');
   perform tp.ok((select course_id from public.groups where id = tp.g2()) = c1, 'legacy course pointer remains populated');
+  update public.groups set course_id = c2 where id = tp.g2();
+  perform tp.ok(tp.count('select 1 from public.batch_courses where group_id = tp.g2() and course_id = ''' || c2 || '''') = 1, 'legacy single-course updates synchronize the junction table');
+  perform public.set_batch_courses(tp.g2(), array[c1, c2]);
   reset role;
 
   perform tp.as_user(tp.s1());
