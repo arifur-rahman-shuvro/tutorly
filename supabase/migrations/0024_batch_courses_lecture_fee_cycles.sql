@@ -255,7 +255,8 @@ begin
 
   insert into public.batch_lecture_completions(group_id, session_id, completed_by)
     values (v_group_id, p_session, auth.uid());
-  update public.lecture_sessions set completed_at = now(), completed_by = auth.uid(), status = 'held'
+  update public.lecture_sessions set completed_at = now(), completed_by = auth.uid(),
+    status = case when status = 'scheduled' then 'held' else status end
     where id = p_session;
 
   if v_count < 12 then
