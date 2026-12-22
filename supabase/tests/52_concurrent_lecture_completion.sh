@@ -13,7 +13,7 @@ run_psql() {
   if [ "$(id -u)" = "0" ]; then
     su postgres -c "$PGBIN/psql -h $DATA -p $PORT -U postgres -v ON_ERROR_STOP=1 -Atq -d tutorly_test -c \"$sql\""
   else
-    "$PGBIN/psql" -h "$DATA" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -d tutorly_test -c "$sql"
+    "$PGBIN/psql" -h "$DATA" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -Atq -d tutorly_test -c "$sql"
   fi
 }
 
