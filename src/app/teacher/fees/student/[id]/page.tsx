@@ -33,7 +33,6 @@ export default async function StudentFeePage({ params, searchParams }: PageProps
   const memberOf = new Set((mem ?? []).map((m) => m.group_id));
   const unassigned = (groups ?? []).filter((g) => !feeFor.has(g.id) && memberOf.has(g.id));
   const today = todayDhaka();
-  const thisMonth = today.slice(0, 7);
 
   const FeeForm = ({ group, f, label }: { group: string; f?: any; label: string }) => (
     <form action={saveFee} className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:items-end">
