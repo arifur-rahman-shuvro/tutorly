@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireTeacher } from "@/lib/auth";
 import { flash, friendly } from "@/lib/flash";
+import { todayDhaka } from "@/lib/time";
 
 const UUID = z.string().uuid();
 const money = z.coerce.number().min(0).max(10000000);
@@ -24,18 +25,20 @@ export async function saveFee(formData: FormData) {
   const { supabase } = await requireTeacher();
   const student = UUID.parse(formData.get("student"));
   const path = `/teacher/fees/student/${student}`;
-  const p = z.object({ group: UUID, fee: money, discount: money, start: monthInput, end: monthInput.optional().or(z.literal("")) })
-    .safeParse({ group: formData.get("group"), fee: formData.get("fee"), discount: formData.get("discount") || 0, start: formData.get("start"), end: formData.get("end") || "" });
+  const p = z.object({ group: UUID, fee: money, discount: money })
+    .safeParse({ group: formData.get("group"), fee: formData.get("fee"), discount: formData.get("discount") || 0 });
   if (!p.success) flash(path, "err", p.error.issues[0].message);
-  const end = p.data.end || null;
-  if (end && end < p.data.start) flash(path, "err", "The end month must be after the start month.");
   if (p.data.discount > p.data.fee) flash(path, "err", "The discount cannot be more than the fee.");
+  const { data: existing, error: lookupError } = await supabase.from("student_fees")
+    .select("start_month, end_month").match({ student_id: student, group_id: p.data.group }).maybeSingle();
+  if (lookupError) fail(path, lookupError);
+  const startMonth = existing?.start_month ?? `${todayDhaka().slice(0, 7)}-01`;
   const { error } = await supabase.from("student_fees").upsert(
-    { student_id: student, group_id: p.data.group, monthly_fee: p.data.fee, discount: p.data.discount, start_month: p.data.start, end_month: end },
+    { student_id: student, group_id: p.data.group, monthly_fee: p.data.fee, discount: p.data.discount, start_month: startMonth, end_month: existing?.end_month ?? null },
     { onConflict: "student_id,group_id" });
   if (error) fail(path, error);
   revalidatePath(path); revalidatePath("/teacher/fees");
-  flash(path, "ok", "Fee saved.");
+  flash(path, "ok", "Cycle fee saved.");
 }
 
 export async function removeFee(formData: FormData) {
