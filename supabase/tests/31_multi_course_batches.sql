@@ -25,5 +25,7 @@ begin
   perform tp.as_user(tp.s1());
   perform tp.ok(tp.count('select 1 from public.courses') = 1, 'student course visibility returns to original scope');
   perform tp.ok(tp.count('select 1 from public.chapters') = 1, 'student chapter visibility returns to original scope');
+  perform tp.ok(tp.count('select 1 from public.topics') = 1, 'student topic visibility returns to original scope');
+  begin insert into public.student_topic_notes(student_id, topic_id, note) values (tp.s1(), c2, 'not a topic id'); raise exception 'FAIL: noted a topic from an unassigned course'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
 end $;
