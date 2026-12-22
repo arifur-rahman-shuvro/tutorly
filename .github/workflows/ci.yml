@@ -16,6 +16,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - name: PostgreSQL migration and RLS integration tests
+        run: bash supabase/tests/run.sh
       - run: npx next build
       - name: Public-page smoke test (login, forgot password, no overflow, new logo)
         run: |
