@@ -43,7 +43,9 @@ begin
   result := public.complete_batch_lecture(sid);
   perform tp.ok((result->>'already_completed')::boolean, 'duplicate lecture completion is harmless');
   perform tp.ok(tp.count('select 1 from public.fee_charges where fee_cycle_id = ''' || cycle_id || '''') = 1, 'retry cannot duplicate a fee charge');
+  reset role;
   perform tp.ok(tp.count('select 1 from public.notifications where user_id = tp.s1() and kind = ''fee_cycle''') = 1, 'retry cannot duplicate the in-app notification');
+  perform tp.as_user(tp.t());
 
   -- A second batch keeps an independent counter, even while the first has completed a cycle.
   insert into public.groups(id, name, default_fee) values (g3, 'Independent batch', 700);
@@ -69,7 +71,9 @@ begin
   select id into cycle_id from public.batch_fee_cycles where group_id = g3 and cycle_number = 1;
   perform tp.ok((select fee_cycle_lectures from public.groups where id = g3) = 0, 'second batch resets after its own twelfth lecture');
   perform tp.ok(tp.count('select 1 from public.fee_charges where fee_cycle_id = ''' || cycle_id || ''' and student_id = tp.s3() and amount = 700') = 1, 'batch default fee used when individual fee is absent');
+  reset role;
   perform tp.ok(tp.count('select 1 from public.notifications where user_id = tp.s3() and kind = ''fee_cycle''') = 1, 'new cycle notification created once');
+  perform tp.as_user(tp.t());
   perform tp.ok(tp.count('select 1 from public.attendance a join public.lecture_sessions ls on ls.id = a.session_id where ls.group_id = ''' || g3 || '''') = 0, 'lecture counting does not depend on attendance');
 
   -- Missing fee configuration blocks the twelfth lecture atomically.
