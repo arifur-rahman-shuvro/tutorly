@@ -29,11 +29,16 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
     supabase.from("assignments").select("exam_id, exams(id, title, status, mode, window_start, window_end)").eq("group_id", id).not("exam_id", "is", null),
     supabase.from("batch_enrollments").select("id, event, at, student_id, profiles(full_name, student_code)").eq("group_id", id).order("at", { ascending: false }).limit(60),
     supabase.from("groups").select("id, name").is("archived_at", null).neq("id", id).order("name"),
-    supabase.from("courses").select("id, name").order("name"),
+    supabase.from("courses").select("id, name, subject").order("name"),
+    supabase.from("batch_courses").select("course_id").eq("group_id", id),
+    supabase.from("lecture_sessions").select("id, lecture_date, status, topic, completed_at").eq("group_id", id).order("lecture_date", { ascending: false }).limit(60),
+    supabase.from("batch_fee_cycles").select("id, cycle_number, completed_at, lecture_count, total_charge, students_charged").eq("group_id", id).order("cycle_number", { ascending: false }),
+    supabase.rpc("fee_dues", { p_group: id }),
   ]);
-  const [{ data: syl }, { data: prog }] = g.course_id
+  const selectedCourseIds = [...new Set([...(batchCourses ?? []).map((r) => r.course_id), ...(g.course_id && !(batchCourses ?? []).length ? [g.course_id] : [])])];
+  const [{ data: syl }, { data: prog }] = selectedCourseIds.length
     ? await Promise.all([
-        supabase.from("chapters").select("id, title, position, topics(id, title, position)").eq("course_id", g.course_id).order("position"),
+        supabase.from("chapters").select("id, course_id, title, position, topics(id, title, position)").in("course_id", selectedCourseIds).order("position"),
         supabase.from("topic_progress").select("topic_id, covered_on").eq("group_id", id),
       ])
     : [{ data: [] as any[] }, { data: [] as any[] }];
@@ -183,11 +188,19 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
             <Field label="Name"><input name="name" defaultValue={g.name} className="input" required maxLength={80} /></Field>
             <Field label="Description"><input name="description" defaultValue={g.description ?? ""} className="input" maxLength={300} /></Field>
             <Field label="Subject"><input name="subject" defaultValue={g.subject ?? ""} className="input" maxLength={80} /></Field>
-            <Field label="Course" hint="Link a course to track syllabus coverage.">
-              <select name="course_id" defaultValue={g.course_id ?? ""} className="input">
-                <option value="">None</option>
-                {(courses ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+            <Field label="Courses" hint="Select every course taught in this batch. Course name and subject are shown together.">
+              {(courses ?? []).length === 0 ? <p className="rounded-xl border border-dashed border-line p-3 text-sm text-muted">No courses yet. Create courses in <Link href="/teacher/curriculum" className="link">Curriculum</Link>.</p> : (
+                <div className="max-h-64 space-y-1 overflow-auto rounded-xl border border-line p-2">
+                  {(courses ?? []).map((course) => {
+                    const selected = selectedCourseIds.includes(course.id);
+                    return <label key={course.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${selected ? "border-brand bg-brand/10" : "border-transparent hover:bg-sunken"}`}>
+                      <input type="checkbox" name="courses" value={course.id} defaultChecked={selected} className="h-4 w-4 accent-[rgb(var(--brand))]" />
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{course.name}</span><span className="block text-xs text-muted">{course.subject || "Subject not specified"}</span></span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${selected ? "bg-brand text-brand-ink" : "bg-sunken text-muted"}`}>{selected ? "Selected" : "Select"}</span>
+                    </label>;
+                  })}
+                </div>
+              )}
             </Field>
             <Field label="Schedule" hint="e.g. Sat, Mon, Wed 5:00 PM"><input name="schedule_note" defaultValue={g.schedule_note ?? ""} className="input" maxLength={200} /></Field>
             <div className="grid grid-cols-2 gap-2">
