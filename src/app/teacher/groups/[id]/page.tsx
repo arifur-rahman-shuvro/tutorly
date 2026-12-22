@@ -7,6 +7,7 @@ import { fmtDate, fmtDateTime } from "@/lib/time";
 import type { PageProps } from "@/lib/utils";
 import { toggleTopic } from "../../curriculum/actions";
 import { assignBatchFees, setDefaultFee } from "../../fees/actions";
+import { LectureCyclePanel } from "../lecture-cycle-panel";
 import { addMembers, deleteGroup, removeMember, toggleArchive, transferMember, updateGroup } from "../actions";
 
 const EVENT: Record<string, string> = { joined: "joined", left: "left", transferred_in: "transferred in", transferred_out: "transferred out" };
@@ -22,7 +23,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
   const { data: g } = await supabase.from("groups").select("*").eq("id", id).maybeSingle();
   if (!g) notFound();
 
-  const [{ data: members }, { data: everyone }, { data: asg }, { data: history }, { data: otherBatches }, { data: courses }] = await Promise.all([
+  const [{ data: members }, { data: everyone }, { data: asg }, { data: history }, { data: otherBatches }, { data: courses }, { data: batchCourses }, { data: sessions }, { data: cycles }, { data: dues }] = await Promise.all([
     supabase.from("group_members").select("student_id, joined_at, profiles(full_name, student_code, status)").eq("group_id", id).is("left_at", null),
     supabase.from("profiles").select("id, full_name, student_code").eq("role", "student").eq("status", "active").order("full_name"),
     supabase.from("assignments").select("exam_id, exams(id, title, status, mode, window_start, window_end)").eq("group_id", id).not("exam_id", "is", null),
@@ -81,11 +82,11 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
             )}
           </Section>
 
-          <Section title="Monthly fee">
+          <Section title="Fee per 12-lecture cycle">
             <div className="card space-y-3">
               <form action={setDefaultFee} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="group" value={id} />
-                <Field label="Default monthly fee (৳)"><input name="default_fee" type="number" min={0} step="0.01" defaultValue={g.default_fee ?? ""} className="input w-40" /></Field>
+                <Field label="Fallback fee per cycle (৳)"><input name="default_fee" type="number" min={0} step="0.01" defaultValue={g.default_fee ?? ""} className="input w-40" /></Field>
                 <button className="btn">Save</button>
               </form>
               {g.default_fee != null && !g.archived_at && (
@@ -93,7 +94,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
                   <input type="hidden" name="group" value={id} />
                   <Field label="Start charging from"><input name="month" type="month" required defaultValue={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }).slice(0, 7)} className="input" /></Field>
                   <button className="btn btn-primary">Give this fee to all members</button>
-                  <p className="w-full text-xs text-muted">Students who already have a fee are not changed. Set discounts per student in Fees.</p>
+                  <p className="w-full text-xs text-muted">Used when an active student has no individual fee. Individual discounts are applied when the 12th lecture is completed.</p>
                 </form>
               )}
             </div>
@@ -108,7 +109,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
                 </div>
                 {((syl ?? []) as any[]).map((ch) => (
                   <div key={ch.id} className="card-flat">
-                    <div className="border-b border-line px-4 py-2 font-medium">{ch.title}</div>
+                    <div className="border-b border-line px-4 py-2 font-medium">{(courses ?? []).find((course) => course.id === ch.course_id)?.name ?? "Course"} · {ch.title}</div>
                     <ul className="divide-y divide-line">
                       {[...ch.topics].sort((a: any, b: any) => a.position - b.position).map((t: any) => {
                         const on = covered.has(t.id);
