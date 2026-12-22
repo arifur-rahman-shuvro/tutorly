@@ -1,5 +1,7 @@
 -- 0024: multi-course batches and immutable 12-lecture fee cycles.
 -- The legacy groups.course_id column is intentionally retained as a compatibility pointer.
+-- Briefly block writes while the legacy course and fee balances are snapshotted.
+lock table public.groups, public.student_fees, public.payments in share mode;
 
 create table public.batch_courses (
   group_id uuid not null references public.groups(id) on delete cascade,
@@ -58,12 +60,32 @@ begin
   delete from public.batch_courses where group_id = p_group;
   insert into public.batch_courses(group_id, course_id)
   select p_group, x from (select distinct unnest(p_courses) x) s;
+  perform set_config('app.batch_courses_sync', 'on', true);
   update public.groups set course_id = v_primary where id = p_group;
+  perform set_config('app.batch_courses_sync', 'off', true);
   get diagnostics n = row_count;
   return cardinality(p_courses);
 end $$;
 revoke all on function public.set_batch_courses(uuid, uuid[]) from public, anon;
 grant execute on function public.set_batch_courses(uuid, uuid[]) to authenticated;
+
+-- Keep old application versions compatible during a rolling deploy: a legacy single-course
+-- update is mirrored into the junction table. The new RPC opts out while writing its primary pointer.
+create or replace function public.sync_legacy_group_course() returns trigger
+language plpgsql security definer set search_path = public as $
+begin
+  if current_setting('app.batch_courses_sync', true) = 'on' then return new; end if;
+  delete from public.batch_courses where group_id = new.id;
+  if new.course_id is not null then
+    insert into public.batch_courses(group_id, course_id) values (new.id, new.course_id)
+      on conflict (group_id, course_id) do nothing;
+  end if;
+  return new;
+end $;
+create trigger groups_sync_legacy_course
+  after insert or update of course_id on public.groups
+  for each row execute function public.sync_legacy_group_course();
+revoke execute on function public.sync_legacy_group_course() from public, anon, authenticated;
 
 -- A migration-time snapshot freezes the exact legacy net balance (including advance credit).
 create table public.fee_opening_balances (
