@@ -32,7 +32,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
     supabase.from("courses").select("id, name, subject").order("name"),
     supabase.from("batch_courses").select("course_id").eq("group_id", id),
     supabase.from("lecture_sessions").select("id, lecture_date, status, topic, completed_at").eq("group_id", id).order("lecture_date", { ascending: false }).limit(60),
-    supabase.from("batch_fee_cycles").select("id, cycle_number, completed_at, lecture_count, total_charge, students_charged").eq("group_id", id).order("cycle_number", { ascending: false }),
+    supabase.from("batch_fee_cycles").select("id, cycle_number, completed_at, lecture_count, total_charge, students_charged").eq("group_id", id).order("cycle_number", { ascending: false }).limit(24),
     supabase.rpc("fee_dues", { p_group: id }),
   ]);
   const selectedCourseIds = [...new Set([...(batchCourses ?? []).map((r) => r.course_id), ...(g.course_id && !(batchCourses ?? []).length ? [g.course_id] : [])])];
@@ -57,7 +57,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
       <PageHeader title={g.name} subtitle={<span className="inline-flex items-center gap-2">{current.length} active students {g.archived_at ? <StatusBadge status="archived" /> : null}{g.subject ? ` · ${g.subject}` : ""}{g.schedule_note ? ` · ${g.schedule_note}` : ""}</span>}
  />
       <Flash ok={sp.ok} err={sp.err} />
-      <LectureCyclePanel groupId={id} archived={!!g.archived_at} lectures={g.fee_cycle_lectures ?? 0} cycleNumber={g.fee_cycle_number ?? 1} sessions={(sessions ?? []) as any[]} cycles={(cycles ?? []) as any[]} dues={(dues ?? []) as any[]} />
+      <LectureCyclePanel groupId={id} archived={!!g.archived_at} lectures={g.fee_cycle_lectures ?? 0} cycleNumber={g.fee_cycle_number ?? 1} sessions={(sessions ?? []) as any[]} cycles={(cycles ?? []) as any[]} dues={(dues ?? []) as any[]} activeStudentIds={current.map((m) => m.student_id)} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div>
