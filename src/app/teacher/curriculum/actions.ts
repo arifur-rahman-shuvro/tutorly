@@ -38,8 +38,11 @@ export async function deleteCourse(formData: FormData) {
   const { supabase } = await requireTeacher();
   const id = UUID.parse(formData.get("id"));
   const path = `/teacher/curriculum/${id}`;
-  const { count } = await supabase.from("groups").select("id", { count: "exact", head: true }).eq("course_id", id);
-  if ((count ?? 0) > 0) flash(path, "err", "A batch uses this course. Change that batch's course first.");
+  const [{ count: legacyCount }, { count: batchCount }] = await Promise.all([
+    supabase.from("groups").select("id", { count: "exact", head: true }).eq("course_id", id),
+    supabase.from("batch_courses").select("group_id", { count: "exact", head: true }).eq("course_id", id),
+  ]);
+  if ((legacyCount ?? 0) > 0 || (batchCount ?? 0) > 0) flash(path, "err", "A batch uses this course. Remove it from every batch first.");
   const { error } = await supabase.from("courses").delete().eq("id", id);
   if (error) flash(path, "err", friendly(error));
   revalidatePath("/teacher/curriculum");
