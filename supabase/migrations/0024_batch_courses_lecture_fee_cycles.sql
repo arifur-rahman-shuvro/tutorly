@@ -234,7 +234,9 @@ begin
 
   select * into v_group from public.groups where id = v_group_id for update;
   select * into v_session from public.lecture_sessions where id = p_session for update;
+  if v_group.archived_at is not null then raise exception 'batch_archived'; end if;
   if v_session.status = 'cancelled' then raise exception 'lecture_cancelled'; end if;
+  if v_session.lecture_date > (now() at time zone 'Asia/Dhaka')::date then raise exception 'lecture_in_future'; end if;
 
   if exists (select 1 from public.batch_lecture_completions where session_id = p_session) then
     return jsonb_build_object('ok', true, 'already_completed', true, 'lectures', v_group.fee_cycle_lectures,
