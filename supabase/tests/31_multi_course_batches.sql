@@ -1,0 +1,18 @@
+-- Multi-course batch relationships, compatibility pointer and student visibility.
+do $$
+declare c1 uuid := 'eeeeeeee-0000-0000-0000-000000000001'; c2 uuid := 'eeeeeeee-0000-0000-0000-000000000002';
+begin
+  perform tp.as_user(tp.t());
+  perform tp.ok(public.set_batch_courses(tp.g2(), array[c1, c2]) = 2, 'batch accepts two courses');
+  perform tp.ok(tp.count('select 1 from public.batch_courses where group_id = tp.g2()') = 2, 'junction table stores both courses');
+  perform tp.ok((select course_id from public.groups where id = tp.g2()) = c1, 'legacy course pointer remains populated');
+  reset role;
+
+  perform tp.as_user(tp.s1());
+  perform tp.ok(tp.count('select 1 from public.batch_courses where group_id = tp.g2()') = 2, 'student sees their batch course links');
+  perform tp.ok(tp.count('select 1 from public.courses') = 2, 'student sees both assigned courses');
+  perform tp.ok(tp.count('select 1 from public.chapters') = 2, 'student sees chapters from both courses');
+  begin perform public.set_batch_courses(tp.g2(), array[c1]); raise exception 'FAIL: student changed batch courses'; exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+end $$;
