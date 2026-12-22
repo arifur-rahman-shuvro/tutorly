@@ -67,7 +67,7 @@ grant execute on function public.set_batch_courses(uuid, uuid[]) to authenticate
 
 -- A migration-time snapshot freezes the exact legacy net balance (including advance credit).
 create table public.fee_opening_balances (
-  student_id uuid not null references public.profiles(id) on delete restrict,
+  student_id uuid not null references public.profiles(id) on delete cascade,
   group_id uuid not null references public.groups(id) on delete restrict,
   opening_balance numeric(12,2) not null,
   payments_before_snapshot numeric(12,2) not null default 0,
@@ -123,7 +123,7 @@ create index batch_lecture_completions_cycle_idx on public.batch_lecture_complet
 create table public.fee_charges (
   id uuid primary key default gen_random_uuid(),
   fee_cycle_id uuid not null references public.batch_fee_cycles(id) on delete restrict,
-  student_id uuid not null references public.profiles(id) on delete restrict,
+  student_id uuid not null references public.profiles(id) on delete cascade,
   group_id uuid not null references public.groups(id) on delete restrict,
   amount numeric(12,2) not null check (amount >= 0),
   created_at timestamptz not null default now(),
