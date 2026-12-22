@@ -239,9 +239,16 @@ begin
   if v_session.status = 'cancelled' then raise exception 'lecture_cancelled'; end if;
   if v_session.lecture_date > (now() at time zone 'Asia/Dhaka')::date then raise exception 'lecture_in_future'; end if;
 
-  if exists (select 1 from public.batch_lecture_completions where session_id = p_session) then
+  select fee_cycle_id into v_cycle_id from public.batch_lecture_completions where session_id = p_session;
+  if found then
+    v_notifications := '{}'::uuid[];
+    if v_cycle_id is not null then
+      select coalesce(array_agg(n.id), '{}'::uuid[]) into v_notifications
+        from public.notifications n
+        where n.event_key like 'fee-cycle:' || v_cycle_id || ':%';
+    end if;
     return jsonb_build_object('ok', true, 'already_completed', true, 'lectures', v_group.fee_cycle_lectures,
-      'cycle_number', v_group.fee_cycle_number);
+      'cycle_number', v_group.fee_cycle_number, 'notification_ids', v_notifications);
   end if;
 
   v_count := v_group.fee_cycle_lectures + 1;
