@@ -54,6 +54,20 @@ begin
   perform tp.ok((select fee_cycle_lectures from public.groups where id = g3) = 7, 'second batch independently remains at seven lectures');
   perform tp.ok((select fee_cycle_lectures from public.groups where id = tp.g2()) = 0, 'first batch remains at zero after second batch advances');
 
+  -- Finish the second batch's cycle: no individual fee exists, so its default fee is used.
+  insert into public.lecture_sessions(group_id, lecture_date, status)
+    select g3, date '2032-05-08' + i, 'scheduled' from generate_series(0, 4) i;
+  for sid in
+    select id from public.lecture_sessions where group_id = g3 and lecture_date >= date '2032-05-08' order by lecture_date
+  loop
+    perform public.complete_batch_lecture(sid);
+  end loop;
+  select id into cycle_id from public.batch_fee_cycles where group_id = g3 and cycle_number = 1;
+  perform tp.ok((select fee_cycle_lectures from public.groups where id = g3) = 0, 'second batch resets after its own twelfth lecture');
+  perform tp.ok(tp.count('select 1 from public.fee_charges where fee_cycle_id = ''' || cycle_id || ''' and student_id = tp.s3() and amount = 700') = 1, 'batch default fee used when individual fee is absent');
+  perform tp.ok(tp.count('select 1 from public.notifications where user_id = tp.s3() and kind = ''fee_cycle''') = 1, 'new cycle notification created once');
+  perform tp.ok(tp.count('select 1 from public.attendance a join public.lecture_sessions ls on ls.id = a.session_id where ls.group_id = g3') = 0, 'lecture counting does not depend on attendance');
+
   -- Missing fee configuration blocks the twelfth lecture atomically.
   insert into public.groups(id, name) values (g4, 'Missing fee batch');
   insert into public.group_members(group_id, student_id) values (g4, tp.s2());
