@@ -57,6 +57,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
       <PageHeader title={g.name} subtitle={<span className="inline-flex items-center gap-2">{current.length} active students {g.archived_at ? <StatusBadge status="archived" /> : null}{g.subject ? ` · ${g.subject}` : ""}{g.schedule_note ? ` · ${g.schedule_note}` : ""}</span>}
  />
       <Flash ok={sp.ok} err={sp.err} />
+      <LectureCyclePanel groupId={id} archived={!!g.archived_at} lectures={g.fee_cycle_lectures ?? 0} cycleNumber={g.fee_cycle_number ?? 1} sessions={(sessions ?? []) as any[]} cycles={(cycles ?? []) as any[]} dues={(dues ?? []) as any[]} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div>
@@ -106,8 +107,8 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
           </Section>
 
           <div id="syllabus" />
-          <Section title={g.course_id ? `Syllabus coverage · ${doneTopics}/${totalTopics} topics` : "Syllabus coverage"}>
-            {!g.course_id ? <Empty title="No course linked" hint="Choose a course in Edit batch to track what you have covered." /> : (syl ?? []).length === 0 ? <Empty title="This course has no chapters yet" /> : (
+          <Section title={selectedCourseIds.length ? `Syllabus coverage · ${doneTopics}/${totalTopics} topics` : "Syllabus coverage"}>
+            {!selectedCourseIds.length ? <Empty title="No course linked" hint="Choose one or more courses in Edit batch to track what you have covered." /> : (syl ?? []).length === 0 ? <Empty title="These courses have no chapters yet" /> : (
               <div className="space-y-3">
                 <div className="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={totalTopics ? Math.round((doneTopics / totalTopics) * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
                   <div className="h-full bg-[rgb(var(--brand))]" style={{ width: `${totalTopics ? (doneTopics / totalTopics) * 100 : 0}%` }} />
