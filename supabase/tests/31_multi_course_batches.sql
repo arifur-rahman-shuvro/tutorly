@@ -20,5 +20,10 @@ begin
   -- Restore the original single-course fixture so later isolation tests keep their assumptions.
   perform tp.as_user(tp.t());
   perform public.set_batch_courses(tp.g2(), array[c1]);
+  perform tp.ok(tp.count('select 1 from public.batch_courses where group_id = tp.g2()') = 1, 'fixture restored to one batch course');
+  reset role;
+  perform tp.as_user(tp.s1());
+  perform tp.ok(tp.count('select 1 from public.courses') = 1, 'student course visibility returns to original scope');
+  perform tp.ok(tp.count('select 1 from public.chapters') = 1, 'student chapter visibility returns to original scope');
   reset role;
 end $;
