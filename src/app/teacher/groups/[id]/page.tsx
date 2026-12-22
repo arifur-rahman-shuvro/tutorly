@@ -98,9 +98,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<{ id
               {g.default_fee != null && !g.archived_at && (
                 <form action={assignBatchFees} className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
                   <input type="hidden" name="group" value={id} />
-                  <Field label="Start charging from"><input name="month" type="month" required defaultValue={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }).slice(0, 7)} className="input" /></Field>
+                  <Field label="Fee record start month"><input name="month" type="month" required defaultValue={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }).slice(0, 7)} className="input" /></Field>
                   <button className="btn btn-primary">Give this fee to all members</button>
-                  <p className="w-full text-xs text-muted">Used when an active student has no individual fee. Individual discounts are applied when the 12th lecture is completed.</p>
+                  <p className="w-full text-xs text-muted">Preassigns the fallback fee to current members who have no individual fee. The start month is retained for legacy compatibility; charges are generated only after 12 completed lectures.</p>
                 </form>
               )}
             </div>
