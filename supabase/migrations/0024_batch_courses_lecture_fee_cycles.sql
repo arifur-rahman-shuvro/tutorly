@@ -75,7 +75,9 @@ create or replace function public.sync_legacy_group_course() returns trigger
 language plpgsql security definer set search_path = public as $
 begin
   if current_setting('app.batch_courses_sync', true) = 'on' then return new; end if;
-  if tg_op = 'UPDATE' and new.course_id is not distinct from old.course_id then return new; end if;
+  if tg_op = 'UPDATE' then
+    if new.course_id is not distinct from old.course_id then return new; end if;
+  end if;
   delete from public.batch_courses where group_id = new.id;
   if new.course_id is not null then
     insert into public.batch_courses(group_id, course_id) values (new.id, new.course_id)
