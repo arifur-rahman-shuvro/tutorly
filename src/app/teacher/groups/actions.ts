@@ -15,7 +15,7 @@ const fields = z.object({
 }).refine((v) => !v.starts_on || !v.ends_on || v.ends_on >= v.starts_on, { message: "End date must be after the start date.", path: ["ends_on"] });
 const raw = (f: FormData) => ({
   name: f.get("name"), description: f.get("description") || undefined, subject: f.get("subject") || undefined,
-  schedule_note: f.get("schedule_note") || undefined, course_id: f.get("course_id") || undefined, starts_on: f.get("starts_on") || undefined, ends_on: f.get("ends_on") || undefined,
+  schedule_note: f.get("schedule_note") || undefined, starts_on: f.get("starts_on") || undefined, ends_on: f.get("ends_on") || undefined,
 });
 
 export async function createGroup(formData: FormData) {
