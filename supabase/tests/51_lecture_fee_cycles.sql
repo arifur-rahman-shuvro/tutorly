@@ -66,7 +66,7 @@ begin
   perform tp.ok((select fee_cycle_lectures from public.groups where id = g3) = 0, 'second batch resets after its own twelfth lecture');
   perform tp.ok(tp.count('select 1 from public.fee_charges where fee_cycle_id = ''' || cycle_id || ''' and student_id = tp.s3() and amount = 700') = 1, 'batch default fee used when individual fee is absent');
   perform tp.ok(tp.count('select 1 from public.notifications where user_id = tp.s3() and kind = ''fee_cycle''') = 1, 'new cycle notification created once');
-  perform tp.ok(tp.count('select 1 from public.attendance a join public.lecture_sessions ls on ls.id = a.session_id where ls.group_id = g3') = 0, 'lecture counting does not depend on attendance');
+  perform tp.ok(tp.count('select 1 from public.attendance a join public.lecture_sessions ls on ls.id = a.session_id where ls.group_id = ''' || g3 || '''') = 0, 'lecture counting does not depend on attendance');
 
   -- Missing fee configuration blocks the twelfth lecture atomically.
   insert into public.groups(id, name) values (g4, 'Missing fee batch');
